@@ -1652,7 +1652,6 @@ function renderMessageList() {
          ondblclick="openMsgWindow(${m.id})"
          oncontextmenu="showMessageMenu(event,${m.id})"
          ondragstart="handleMsgDragStart(event,${m.id})">
-      <div class="msg-avatar" style="background:${m.account_color}" title="${esc(m.account_email||'')}">${initials(m.from_name || m.from_email || acctLabel)}</div>
       <div class="msg-main">
         <div class="msg-top">
           <span class="msg-account-name" title="${esc(m.account_email||'')}">${esc(acctLabel)}</span>
