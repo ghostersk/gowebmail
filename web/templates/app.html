@@ -258,35 +258,36 @@
   </div>
 
   <!-- ── Calendar panel ──────────────────────────────────────────────────── -->
-  <div id="calendar-panel" style="display:none;flex:1;flex-direction:column;overflow:hidden;background:var(--bg)">
-    <div style="padding:12px 18px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap">
-      <button class="icon-btn" onclick="calNav(-1)" title="Previous" aria-label="Previous period">&#8249;</button>
-      <span id="cal-title" style="font-family:var(--font);font-size:17px;min-width:150px;text-align:center;flex:1"></span>
-      <button class="icon-btn" onclick="calNav(1)" title="Next" aria-label="Next period">&#8250;</button>
-      <button class="btn-secondary" onclick="calGoToday()" style="font-size:12px">Today</button>
-      <div style="display:flex;gap:4px;flex-wrap:wrap;flex:1;justify-content:flex-end">
-        <button class="btn-secondary" id="cal-cal-btn" onclick="toggleCalPanel()" style="font-size:12px" aria-haspopup="true">☰ Calendars</button>
-        <div class="cal-view-dropdown" style="position:relative;display:inline-flex">
-          <button class="btn-secondary" id="cal-view-btn" onclick="toggleCalViewDropdown(event)" style="font-size:12px" aria-haspopup="true" aria-expanded="false">
-            <span id="cal-view-label">Month</span> <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>
-          </button>
-          <div class="cal-view-dropdown-menu" id="cal-view-dropdown-menu" style="display:none;position:absolute;top:100%;left:0;min-width:120px;background:var(--surface);border:1px solid var(--border);border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.15);z-index:100;padding:4px;flex-direction:column" role="menu">
-            <button class="btn-secondary" style="font-size:12px;text-align:left;width:100%;justify-content:flex-start;padding:8px 12px" onclick="calSetView('day');closeCalViewDropdown()" role="menuitem">Day</button>
-            <button class="btn-secondary" style="font-size:12px;text-align:left;width:100%;justify-content:flex-start;padding:8px 12px" onclick="calSetView('week');closeCalViewDropdown()" role="menuitem">Week</button>
-            <button class="btn-secondary" style="font-size:12px;text-align:left;width:100%;justify-content:flex-start;padding:8px 12px" onclick="calSetView('month');closeCalViewDropdown()" role="menuitem">Month</button>
-          </div>
+  <div id="calendar-panel">
+    <aside class="cal-side">
+      <div class="cal-mini" id="cal-mini"></div>
+      <div class="cal-list-head">My Calendars</div>
+      <div class="cal-cal-list" id="cal-cal-list"></div>
+    </aside>
+    <div class="cal-main">
+      <header class="cal-toolbar">
+        <button class="tb-btn cal-today-btn" onclick="calGoToday()">Today</button>
+        <span style="display:flex;gap:2px">
+          <button class="icon-btn" onclick="calNav(-1)" title="Previous" aria-label="Previous period"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M15.5 16.59L14.09 18 8 12l6.09-6 1.41 1.41L10.83 12z"/></svg></button>
+          <button class="icon-btn" onclick="calNav(1)" title="Next" aria-label="Next period"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg></button>
+        </span>
+        <span id="cal-title" class="cal-title"></span>
+        <span class="cal-spacer"></span>
+        <div class="cal-views" role="group" aria-label="Calendar view">
+          <button class="cal-view-btn" data-v="day" onclick="calSetView('day')">Day</button>
+          <button class="cal-view-btn" data-v="week" onclick="calSetView('week')">Week</button>
+          <button class="cal-view-btn" data-v="month" onclick="calSetView('month')">Month</button>
         </div>
-        <button class="btn-secondary" onclick="openEventForm()" style="font-size:12px;background:var(--accent);color:white;border-color:var(--accent)">+ Event</button>
+        <button class="btn-primary cal-new-event" onclick="openEventForm()">+ Event</button>
         <a class="icon-btn" id="cal-export-btn" href="/api/calendar/export.ics" download="gowebmail.ics" title="Export visible calendars as .ics" aria-label="Export .ics">⬇</a>
         <button class="icon-btn" title="Import .ics" aria-label="Import .ics" onclick="document.getElementById('cal-import-file').click()">⬆</button>
         <input type="file" accept=".ics,text/calendar" id="cal-import-file" style="display:none" onchange="calImportFile(this)">
         <button class="icon-btn" onclick="showCalDAVSettings()" title="CalDAV / sharing" aria-label="CalDAV and sharing settings">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
         </button>
-      </div>
+      </header>
+      <div id="cal-grid" class="cal-grid"></div>
     </div>
-    <div id="cal-cal-panel" style="display:none;border-bottom:1px solid var(--border);padding:4px 18px;flex-shrink:0"></div>
-    <div id="cal-grid" style="flex:1;overflow-y:auto"></div>
   </div>
   </div><!-- .app-body -->
 

@@ -184,7 +184,7 @@ async function deleteContact() {
 // ======== CALENDAR ========
 
 const CAL = {
-  view: 'month',
+  view: 'week',
   cursor: new Date(),
   events: [],
   expandedEvs: [],
@@ -199,7 +199,7 @@ function calVisibleIds() {
 
 function calSetView(v) {
   CAL.view = v;
-  // Update dropdown button label
+  document.querySelectorAll('.cal-view-btn').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   const label = document.getElementById('cal-view-label');
   if (label) label.textContent = v.charAt(0).toUpperCase() + v.slice(1);
   calRender();
@@ -259,57 +259,31 @@ async function loadCalendars() {
 }
 
 function renderCalPanel() {
-  const panel = document.getElementById('cal-cal-panel');
-  if (!panel) return;
-  const btn = document.getElementById('cal-cal-btn');
-  if (btn) btn.classList.toggle('active', CAL.panelOpen);
-  if (!CAL.panelOpen || !CAL.calendars.length) { panel.style.display = 'none'; return; }
-  panel.style.display = '';
+  const list = document.getElementById('cal-cal-list');
+  if (!list) return;
   const accEmail = id => {
     const a = (S.accounts || []).find(x => x.id === id);
     return a ? a.email_address : '';
   };
   // Build calendar rows
   const rows = CAL.calendars.map(c => {
-    const email = c.account_id ? ` <span style="color:var(--muted);font-size:11px">${esc(accEmail(c.account_id))}</span>` : '';
-    return `<div class="cal-cal-row" style="align-items:center;gap:8px;padding:4px 0">
+    const email = c.account_id ? `<span class="cal-cal-acc">${esc(accEmail(c.account_id))}</span>` : '';
+    return `<div class="cal-cal-row">
       <input type="checkbox" ${CAL.hidden.includes(c.id) ? '' : 'checked'} style="width:auto" onchange="calToggleVisible(${c.id}, this.checked)">
-      <span style="width:10px;height:10px;border-radius:50%;background:${esc(c.color)};flex-shrink:0"></span>
-      <span style="flex:1;font-size:13px">${esc(c.name)}${email}</span>
-      <button class="icon-btn" style="width:22px;height:22px;font-size:12px" title="Edit calendar" onclick="calEdit(${c.id});closeCalPanel()">✎</button>
-      <button class="icon-btn" style="width:22px;height:22px;font-size:12px" title="Delete calendar" onclick="calDeleteCal(${c.id});closeCalPanel()">✕</button>
+      <span class="cal-cal-dot" style="background:${esc(c.color)}"></span>
+      <span class="cal-cal-name">${esc(c.name)}</span>${email}
+      <button class="icon-btn cal-cal-act" title="Edit calendar" onclick="calEdit(${c.id})">✎</button>
+      <button class="icon-btn cal-cal-act" title="Delete calendar" onclick="calDeleteCal(${c.id})">✕</button>
     </div>`;
   }).join('');
-  panel.innerHTML = `
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-      <span style="font-weight:600;font-size:12px;color:var(--muted)">Calendars</span>
-      <button class="icon-btn" onclick="closeCalPanel()" style="padding:4px;line-height:1" title="Close" aria-label="Close">✕</button>
-    </div>
-    ${rows}
-    <div class="cal-cal-row" style="border-top:1px solid var(--border);margin-top:4px;padding-top:8px">
-      <span style="cursor:pointer;color:var(--accent);font-size:13px" onclick="calAddCal();closeCalPanel()">+ Add calendar</span>
-    </div>
-  `;
+  list.innerHTML = rows + `
+    <div class="cal-cal-row cal-cal-add">
+      <span style="cursor:pointer;color:var(--accent);font-size:13px" onclick="calAddCal()">+ Add calendar</span>
+    </div>`;
 }
 
-function toggleCalPanel() {
-  CAL.panelOpen = !CAL.panelOpen;
-  if (CAL.panelOpen) renderCalPanel();
-  else {
-    const panel = document.getElementById('cal-cal-panel');
-    if (panel) panel.style.display = 'none';
-    const btn = document.getElementById('cal-cal-btn');
-    if (btn) btn.classList.remove('active');
-  }
-}
-
-function closeCalPanel() {
-  CAL.panelOpen = false;
-  const panel = document.getElementById('cal-cal-panel');
-  if (panel) panel.style.display = 'none';
-  const btn = document.getElementById('cal-cal-btn');
-  if (btn) btn.classList.remove('active');
-}
+function toggleCalPanel() {} // list is always visible in the sidebar now
+function closeCalPanel() {}
 
 function calCalForm(c) {
   c = c || {};
@@ -334,10 +308,9 @@ function calPickColor(el) {
 function calAddCal() {
   _calEditId = 0;
   _calFormColor = CAL_COLORS[0];
-  const panel = document.getElementById('cal-cal-panel');
-  panel.style.display = '';
-  panel.innerHTML = calCalForm(null);
-  document.getElementById('cal-name').focus();
+  const list = document.getElementById('cal-cal-list');
+  if (list) list.innerHTML = calCalForm(null);
+  document.getElementById('cal-name')?.focus();
 }
 
 function calEdit(id) {
@@ -345,9 +318,8 @@ function calEdit(id) {
   if (!c) return;
   _calEditId = id;
   _calFormColor = c.color || CAL_COLORS[0];
-  const panel = document.getElementById('cal-cal-panel');
-  panel.style.display = '';
-  panel.innerHTML = calCalForm(c);
+  const list = document.getElementById('cal-cal-list');
+  if (list) list.innerHTML = calCalForm(c);
 }
 
 async function calSaveCal(id) {
@@ -401,13 +373,13 @@ async function calRender() {
   if (CAL.view === 'month') {
     from = new Date(CAL.cursor.getFullYear(), CAL.cursor.getMonth(), 1);
     to   = new Date(CAL.cursor.getFullYear(), CAL.cursor.getMonth() + 1, 0);
-    from = new Date(from.getTime() - from.getDay() * 86400000);
-    to   = new Date(to.getTime() + (6 - to.getDay()) * 86400000);
+    from = new Date(from.getTime() - ((from.getDay()+6)%7) * 86400000);
+    to   = new Date(to.getTime() + (6 - (to.getDay()+6)%7) * 86400000);
   } else if (CAL.view === 'day') {
     from = new Date(CAL.cursor.getFullYear(), CAL.cursor.getMonth(), CAL.cursor.getDate());
     to   = new Date(from.getTime() + 86400000);
   } else {
-    const dow = CAL.cursor.getDay();
+    const dow = (CAL.cursor.getDay() + 6) % 7; // weeks start on Monday, like Mailcraft
     from = new Date(CAL.cursor.getTime() - dow * 86400000);
     to   = new Date(from.getTime() + 6 * 86400000);
   }
@@ -441,6 +413,54 @@ async function calRender() {
     if (titleEl) titleEl.textContent = `${months[from.getMonth()]} ${from.getDate()} – ${months[to.getMonth()]} ${to.getDate()}, ${to.getFullYear()}`;
     calRenderWeek(from, evs);
   }
+  calRenderMini();
+  document.querySelectorAll('.cal-view-btn').forEach(b => b.classList.toggle('on', b.dataset.v === CAL.view));
+  // Status bar: events in the visible range (mail counts come back when mail is shown).
+  const sbc = document.getElementById('sb-count');
+  if (sbc) {
+    sbc.textContent = evs.length + (evs.length === 1 ? ' event' : ' events') + ' in view';
+    const su = document.getElementById('sb-unread');
+    if (su) su.textContent = '';
+  }
+}
+
+// ── Mini month calendar (sidebar) ───────────────────────────────
+function calRenderMini() {
+  const el = document.getElementById('cal-mini');
+  if (!el) return;
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const y = CAL.cursor.getFullYear(), m = CAL.cursor.getMonth();
+  const today = new Date(); today.setHours(0,0,0,0);
+  const pad = n => String(n).padStart(2,'0');
+  const curKey = `${y}-${pad(m+1)}-${pad(CAL.cursor.getDate())}`;
+  const firstDow = (new Date(y, m, 1).getDay() + 6) % 7; // Monday-based offset
+  const d0 = new Date(y, m, 1 - firstDow);
+  let cells = '';
+  for (let i=0;i<42;i++) {
+    const d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()+i);
+    const ds = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const cls = 'cal-mini-day' + (d.getMonth()!==m?' other':'') + (d.getTime()===today.getTime()?' today':'') + (ds===curKey?' sel':'');
+    cells += `<div class="${cls}" data-date="${ds}" onclick="calMiniPick('${ds}')">${d.getDate()}</div>`;
+  }
+  el.innerHTML = `
+    <div class="cal-mini-head">
+      <span>${months[m]} ${y}</span>
+      <span class="cal-mini-nav">
+        <button class="icon-btn" onclick="calMiniNav(-1)" title="Previous month" aria-label="Previous month"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M15.5 16.59L14.09 18 8 12l6.09-6 1.41 1.41L10.83 12z"/></svg></button>
+        <button class="icon-btn" onclick="calMiniNav(1)" title="Next month" aria-label="Next month"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg></button>
+      </span>
+    </div>
+    <div class="cal-mini-dows">${['M','T','W','T','F','S','S'].map(x=>`<span>${x}</span>`).join('')}</div>
+    <div class="cal-mini-grid">${cells}</div>`;
+}
+function calMiniPick(ds) {
+  const [y,m,d] = ds.split('-').map(Number);
+  CAL.cursor = new Date(y, m-1, d);
+  calRender();
+}
+function calMiniNav(dir) {
+  CAL.cursor = new Date(CAL.cursor.getFullYear(), CAL.cursor.getMonth()+dir, 1);
+  calRender();
 }
 
 // Date-string helpers — work on the stored "YYYY-MM-DD" prefix so no timezone
@@ -504,7 +524,7 @@ function expandRecurrences(events, f, t){
 }
 
 function calRenderMonth(from, to, evs) {
-  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']; // grid starts on Monday
   const today = new Date(); today.setHours(0,0,0,0);
   let html = `<div class="cal-grid-month">`;
   days.forEach(d => html += `<div class="cal-day-header">${d}</div>`);
@@ -537,64 +557,71 @@ function calRenderMonth(from, to, evs) {
   document.getElementById('cal-grid').innerHTML = html;
 }
 
-function calRenderWeek(weekStart, evs) {
+// Pixel height of one hour row — keep in sync with --cal-hour-h in recraft.css.
+const CAL_HOUR_H = 48;
+
+// Shared day-columns layout: fixed header row, all-day row, then a scrollable
+// time body. Head/ad rows sit outside the scroller so they stay pinned while
+// the hours scroll (Mailcraft behaviour). All three blocks share one grid
+// template, so columns line up.
+function calTimeGrid(dayDates, evs) {
+  const n = dayDates.length;
   const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   const today = new Date(); today.setHours(0,0,0,0);
-  const dateStrs = [];
-  for (let i=0;i<7;i++) {
-    const d = new Date(weekStart.getTime()+i*86400000);
-    dateStrs.push(d.toISOString().split('T')[0]);
-  }
-  let html = `<div class="cal-week-grid">`;
-  html += `<div class="cal-week-header"></div>`;
-  for (let i=0;i<7;i++) {
-    const d = new Date(weekStart.getTime()+i*86400000);
+  let head = `<div class="cal-wh cal-wh-gutter"></div>`;
+  dayDates.forEach(d => {
     const isT = d.getTime()===today.getTime();
-    html += `<div class="cal-week-header${isT?' today-col':''}">${days[d.getDay()]} ${d.getDate()}</div>`;
-  }
-  html += `<div class="cal-allday-strip"></div>`;
-  for (let i=0;i<7;i++) {
-    const dateStr = dateStrs[i];
+    head += `<div class="cal-wh${isT?' today':''}"><span class="cal-wh-dow">${days[d.getDay()]}</span><span class="cal-wh-num">${d.getDate()}</span></div>`;
+  });
+  let ad = `<div class="cal-ad cal-ad-gutter">All day</div>`;
+  dayDates.forEach(d => {
+    const dateStr = d.toISOString().split('T')[0];
     const allday = evs.filter(ev => ev.all_day && evCovers(ev, dateStr));
-    const isT = new Date(dateStr).getTime() === today.getTime();
-    html += `<div class="cal-allday-cell${isT?' today-col':''}">
-      ${allday.map(ev=>`<div class="cal-event" style="background:${ev.color||'#0078D4'}"
-        onclick="openEventForm(${ev.rbase||ev.id})" title="${esc(ev.title)}">${esc(ev.title)}</div>`).join('')}
-    </div>`;
-  }
-  let timeCol = '';
-  for (let h=0;h<24;h++) {
-    const label = h===0?'':h<12?`${h}am`:h===12?'12pm':`${h-12}pm`;
-    timeCol += `<div class="cal-time-col">${label}</div>`;
-  }
-  html += `<div class="cal-time-col-stack">${timeCol}</div>`;
-  for (let i=0;i<7;i++) {
-    const dateStr = dateStrs[i];
-    const d = new Date(weekStart.getTime()+i*86400000);
+    const isT = d.getTime()===today.getTime();
+    ad += `<div class="cal-ad-cell${isT?' today':''}">` + allday.map(ev=>`<div class="cal-event" style="background:${ev.color||'#0F68F0'}"
+      onclick="openEventForm(${ev.rbase||ev.id})" title="${esc(ev.title)}">${esc(ev.title)}</div>`).join('') + `</div>`;
+  });
+  let body = '';
+  let gutter = '';
+  for (let h=1;h<24;h++) gutter += `<div class="cal-hour-label" style="top:${h*CAL_HOUR_H}px">${String(h).padStart(2,'0')}:00</div>`;
+  body += `<div class="cal-gutter">${gutter}</div>`;
+  const now = new Date();
+  dayDates.forEach(d => {
+    const dateStr = d.toISOString().split('T')[0];
     const isT = d.getTime()===today.getTime();
     const timed = evs.filter(ev => !ev.all_day && ev.start_time && evCovers(ev, dateStr));
-    html += `<div class="cal-week-col${isT?' today':''}" onclick="calColClick('${dateStr}',event)" ondblclick="event.stopPropagation();calDayModal('${dateStr}')">
-      ${timed.map((ev,ix)=>{
-        const isS = calDate(ev.start_time) === dateStr;
-        const isE = evLastDay(ev) === dateStr;
-        const sMin = isS ? calMin(ev.start_time) : 0;
-        const eMin = isE ? calMin(ev.end_time) : 24*60;
-        const top = sMin/1440*100;
-        const hgt = Math.max(1.6, (eMin - sMin)/1440*100);
-        const cls = 'cal-evt-abs' + (isS?' ev-start':'') + (isE?' ev-end':'');
-        const label = isS ? `${calTime(calHM(ev.start_time))} ${esc(ev.title)}` : esc(ev.title);
-        return `<div class="${cls}" style="background:${ev.color||'#0078D4'};top:${top}%;height:${hgt}%;left:${2+(ix%4)*2}px"
-          onclick="event.stopPropagation();openEventForm(${ev.rbase||ev.id})" title="${esc(ev.title)}">${label}</div>`;
-      }).join('')}
-    </div>`;
-  }
-  html += `</div>`;
-  document.getElementById('cal-grid').innerHTML = html;
-}
-
-let _colClickTimer = null;
+    body += `<div class="cal-col${isT?' today':''}" onclick="calColClick('${dateStr}',event)" ondblclick="event.stopPropagation();calDayModal('${dateStr})">`;
+    body += timed.map((ev,ix)=>{
+      const isS = calDate(ev.start_time) === dateStr;
+      const isE = evLastDay(ev) === dateStr;
+      const sMin = isS ? calMin(ev.start_time) : 0;
+      const eMin = isE ? calMin(ev.end_time) : 24*60;
+      const top = sMin/1440*100;
+      const hgt = Math.max(1.8, (eMin - sMin)/1440*100);
+      const cls = 'cal-evt-abs' + (isS?' ev-start':'') + (isE?' ev-end':'');
+      const label = isS ? `${calTime(calHM(ev.start_time))} ${esc(ev.title)}` : esc(ev.title);
+      return `<div class="${cls}" style="background:${ev.color||'#0F68F0'};top:${top}%;height:${hgt}%;left:${2+(ix%4)*2}px"
+        onclick="event.stopPropagation();openEventForm(${ev.rbase||ev.id})" title="${esc(ev.title)}">${label}</div>`;
+    }).join('');
+    if (isT) {
+      const nowMin = now.getHours()*60 + now.getMinutes();
+      body += `<div class="cal-now" style="top:${nowMin/1440*24*CAL_HOUR_H}px"></div>`;
+    }
+    body += `</div>`;
+  });
+  const t = ` style="--cal-n:${n}"`;
+  return `<div class="cal-head"${t}>${head}</div>` +
+         `<div class="cal-adrow"${t}>${ad}</div>` +
+         `<div class="cal-timeroll"><div class="cal-body"${t}>${body}</div></div>`;
+}function calRenderWeek(weekStart, evs) {
+  const dayDates = [];
+  for (let i=0;i<7;i++) dayDates.push(new Date(weekStart.getTime()+i*86400000));
+  document.getElementById('cal-grid').innerHTML = `<div class="cal-week" style="--cal-n:7">${calTimeGrid(dayDates, evs)}</div>`;
+  const roll = document.querySelector('#cal-grid .cal-timeroll');
+  if (roll) roll.scrollTop = Math.max(0, 6.5*CAL_HOUR_H); // open near the morning, like Mailcraft
+}let _colClickTimer = null;
 function calColClick(dateStr, e) {
-  const h = Math.min(23, Math.max(0, Math.floor(e.offsetY / 48)));
+  const h = Math.min(23, Math.max(0, Math.floor(e.offsetY / CAL_HOUR_H)));
   // Delay so a double-click (day-detail modal) can cancel the single-click create.
   clearTimeout(_colClickTimer);
   _colClickTimer = setTimeout(() => openEventForm(null, `${dateStr}T${String(h).padStart(2,'0')}:00`), 250);
@@ -644,32 +671,8 @@ function calRenderDay(day, evs) {
   const dateStr = day.toISOString().split('T')[0];
   const allday = evs.filter(ev => ev.all_day && evCovers(ev, dateStr));
   const timed = evs.filter(ev => !ev.all_day && ev.start_time && evCovers(ev, dateStr));
-  let timeCol = '';
-  for (let h=0;h<24;h++) {
-    const label = h===0?'':h<12?`${h}am`:h===12?'12pm':`${h-12}pm`;
-    timeCol += `<div class="cal-time-col">${label}</div>`;
-  }
-  let html = `<div class="cal-dayview">
-    <div class="cal-dayview-grid">
-      <div class="cal-allday-strip"></div>
-      <div class="cal-allday-cell">
-        ${allday.map(ev=>`<div class="cal-event" style="background:${ev.color||'#0078D4'}"
-          onclick="openEventForm(${ev.rbase||ev.id})" title="${esc(ev.title)}">${esc(ev.title)}</div>`).join('')}
-      </div>
-      <div class="cal-time-col-stack">${timeCol}</div>
-      <div class="cal-week-col" onclick="calColClick('${dateStr}',event)">
-        ${timed.map((ev,ix)=>{
-          const isS = calDate(ev.start_time) === dateStr;
-          const isE = evLastDay(ev) === dateStr;
-          const sMin = isS ? calMin(ev.start_time) : 0;
-          const eMin = isE ? calMin(ev.end_time) : 24*60;
-          const cls = 'cal-evt-abs' + (isS?' ev-start':'') + (isE?' ev-end':'');
-          const label = isS ? `${calTime(calHM(ev.start_time))} ${esc(ev.title)}` : esc(ev.title);
-          return `<div class="${cls}" style="background:${ev.color||'#0078D4'};top:${sMin/1440*100}%;height:${Math.max(1.6,(eMin-sMin)/1440*100)}%;left:${2+(ix%4)*2}px"
-            onclick="event.stopPropagation();openEventForm(${ev.rbase||ev.id})" title="${esc(ev.title)}">${label}</div>`;
-        }).join('')}
-      </div>
-    </div>
+  let html = `<div class="cal-daywrap">
+    <div class="cal-week" style="--cal-n:1">${calTimeGrid([day], evs)}</div>
     <div class="cal-day-agenda">
       ${timed.concat(allday).sort((a,b)=>calMin(a.start_time)-calMin(b.start_time)).map(ev=>{
         const isS = calDate(ev.start_time) === dateStr;
@@ -691,9 +694,9 @@ function calRenderDay(day, evs) {
     </div>
   </div>`;
   document.getElementById('cal-grid').innerHTML = html;
-}
-
-// ======== EVENT FORM ========
+  const roll = document.querySelector('#cal-grid .cal-timeroll');
+  if (roll) roll.scrollTop = Math.max(0, 6.5*CAL_HOUR_H);
+}// ======== EVENT FORM ========
 
 let _editingEventId = null;
 let _selectedEvColor = '#0078D4';
