@@ -41,6 +41,17 @@ function dateGroupLabel(date) {
   return d.toLocaleDateString([], { month: 'long', day: 'numeric' });
 }
 
+// Row time, Mailcraft style: "00:42" today, "Fri 16:20" this week, "4 Nov" older.
+function rowTime(date) {
+  const d = new Date(date), now = new Date();
+  const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = (day(now) - day(d)) / 86400000;
+  const hm = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  if (diff === 0) return hm;
+  if (diff < 7) return d.toLocaleDateString([], { weekday: 'short' }) + ' ' + hm;
+  return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+}
+
 // ── View settings (density / reading pane position / sidebar mode) ──────────
 function applyViewPrefs() {
   const density = uiPrefsGet('density', 'compact');
@@ -897,6 +908,48 @@ function toggleFavourite(id) {
   renderFavourites();
 }
 
+// ── Nested folder tree (IMAP hierarchy via full_path, like Mailcraft) ───────
+const _treeOpen = {}; // path -> false when collapsed; default open
+function toggleTreeOpen(path){ _treeOpen[path] = !_treeOpen[path]; renderFolders(); }
+
+function buildFolderTree(folders) {
+  const nodes = new Map();
+  folders.forEach(f => nodes.set(f.full_path || f.name, { f, children: [] }));
+  const roots = [];
+  nodes.forEach((node, p) => {
+    const i = p.lastIndexOf('/');
+    if (i > 0 && nodes.has(p.slice(0, i))) nodes.get(p.slice(0, i)).children.push(node);
+    else roots.push(node);
+  });
+  return roots;
+}
+
+function folderTreeHtml(nodes, depth) {
+  return nodes.map(n => {
+    const f = n.f;
+    const p = f.full_path || f.name;
+    const open = _treeOpen[p] !== false;
+    const chevron = n.children.length
+      ? `<span class="tree-chev${open?'':' closed'}" data-p="${esc(p)}" onclick="event.stopPropagation();toggleTreeOpen(this.dataset.p)"></span>`
+      : '<span class="tree-chev-spacer"></span>';
+    const row = `
+      <div class="nav-item nav-tree${f.sync_enabled?'':' folder-nosync'}" id="nav-f${f.id}"
+           data-fid="${f.id}" style="--tree-d:${depth}"
+           onclick="selectFolder(${f.id},'${esc(f.name)}')"
+           oncontextmenu="showFolderMenu(event,${f.id})">
+        ${chevron}
+        <svg viewBox="0 0 24 24" fill="currentColor">${FOLDER_ICONS[f.folder_type]||FOLDER_ICONS.custom}</svg>
+        ${esc(f.name)}
+        <span class="folder-count-group">
+          ${f.unread_count>0 ? `<span class="unread-badge">${f.unread_count}</span>` : (f.total_count>0?`<span class="folder-total-count">${f.total_count}</span>`:'')}
+        </span>
+        ${!f.sync_enabled?'<span style="font-size:9px;color:var(--muted)" title="Sync disabled">\u29b8</span>':''}
+      </div>`;
+    const kids = n.children.length && open ? folderTreeHtml(n.children, depth+1) : '';
+    return row + kids;
+  }).join('');
+}
+
 function renderFolders() {
   renderFavourites();
   const el = document.getElementById('folders-by-account');
@@ -922,7 +975,7 @@ function renderFolders() {
           <span class="acc-drag-handle">&#8942;</span>
           <span style="width:7px;height:7px;border-radius:50%;background:${acc.color};display:inline-block;flex-shrink:0"></span>
           <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
-                title="${esc(acc.email_address)}">${esc(acc.display_name||acc.email_address)}</span>
+                title="${esc(acc.email_address)}">${esc(acc.email_address)}</span>
           <button class="icon-sync-btn" title="Retry sync" onclick="syncNow(${acc.id},event)" style="flex-shrink:0">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>
           </button>
@@ -941,17 +994,7 @@ function renderFolders() {
       ? '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'
       : '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>';
 
-    const folderRows = collapsed ? '' : sorted.map(f => `
-      <div class="nav-item${f.sync_enabled?'':' folder-nosync'}" id="nav-f${f.id}"
-           data-fid="${f.id}" onclick="selectFolder(${f.id},'${esc(f.name)}')"
-           oncontextmenu="showFolderMenu(event,${f.id})">
-        <svg viewBox="0 0 24 24" fill="currentColor">${FOLDER_ICONS[f.folder_type]||FOLDER_ICONS.custom}</svg>
-        ${esc(f.name)}
-        <span class="folder-count-group">
-          ${f.unread_count>0 ? `<span class="unread-badge">${f.unread_count}</span>` : (f.total_count>0?`<span class="folder-total-count">${f.total_count}</span>`:'')}
-        </span>
-        ${!f.sync_enabled?'<span style="font-size:9px;color:var(--muted)" title="Sync disabled">\u29b8</span>':''}
-      </div>`).join('');
+    const folderRows = collapsed ? '' : folderTreeHtml(buildFolderTree(sorted), 0);
 
     return `<div class="nav-account-group" data-acc-id="${accId}"
                  draggable="true"
@@ -964,7 +1007,7 @@ function renderFolders() {
         <span class="acc-drag-handle" title="Drag to reorder" onclick="event.stopPropagation()">&#8942;</span>
         <span style="width:7px;height:7px;border-radius:50%;background:${acc.color};display:inline-block;flex-shrink:0"></span>
         <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
-              title="${esc(acc.email_address)}">${esc(acc.display_name||acc.email_address)}</span>
+              title="${esc(acc.email_address)}">${esc(acc.email_address)}</span>
         ${totalUnread>0&&collapsed?`<span class="unread-badge" style="margin-left:auto">${totalUnread}</span>`:''}
         <button class="icon-sync-btn" title="Sync account" onclick="syncNow(${accId},event)" style="flex-shrink:0">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>
@@ -986,6 +1029,10 @@ function renderFolders() {
       if (mid && fid) moveMessage(mid, fid);
     };
   });
+}
+
+function toggleFavGroup() {
+  document.getElementById('fav-group')?.classList.toggle('collapsed');
 }
 
 function toggleAccountCollapse(accId) {
@@ -1654,17 +1701,17 @@ function renderMessageList() {
          ondragstart="handleMsgDragStart(event,${m.id})">
       <div class="msg-main">
         <div class="msg-top">
+          <span class="msg-unread-dot"></span>
           <span class="msg-account-name" title="${esc(m.account_email||'')}">${esc(acctLabel)}</span>
           <span class="msg-from" title="${esc(fromTitle)}">${esc(fromLine)}</span>
-          <span class="msg-date">${formatDate(m.date)}</span>
+          <span class="msg-date">${rowTime(m.date)}</span>
         </div>
         <div class="msg-line2">
           <span class="msg-subject" title="${esc(m.subject||'(no subject)')}">${esc(m.subject||'(no subject)')}</span>${m._threadCount?` <span class="msg-thread-count">${m._threadCount}</span>`:''}
           <span class="msg-icons">
-            ${m.size?`<span class="msg-size">${formatSize(m.size)}</span>`:''}
             ${m.has_attachment?'<svg width="11" height="11" viewBox="0 0 24 24" fill="var(--muted)"><path d="M16.5 6v11.5c0 2.21-1.79 4-4 4s-4-1.79-4-4V5c0-1.38 1.12-2.5 2.5-2.5s2.5 1.12 2.5 2.5v10.5c0 .55-.45 1-1 1s-1-.45-1-1V6H10v9.5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V5c0-2.21-1.79-4-4-4S7 2.79 7 5v12.5c0 3.04 2.46 5.5 5.5 5.5s5.5-2.46 5.5-5.5V6h-1.5z"/></svg>':''}
+            ${m.is_starred?`<span class="msg-flag" onclick="toggleStar(${m.id},event)" title="Flagged — click to unflag"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M14.4 6L14 4H5v17h2v-7.5h7.6l.4 2H21V6h-6.6z"/></svg></span>`:''}
             ${m.labels?.length?`<span class="msg-label-dots">${m.labels.map(l=>`<span class="msg-label-dot" style="background:${l.color}" title="${esc(l.name)}"></span>`).join('')}</span>`:''}
-            <span class="msg-star ${m.is_starred?'on':''}" onclick="toggleStar(${m.id},event)">${m.is_starred?'★':'☆'}</span>
           </span>
         </div>
         ${m.preview?`<div class="msg-preview">${esc(m.preview)}</div>`:''}
@@ -1672,6 +1719,12 @@ function renderMessageList() {
     </div>`;
   }).join('')+(S.messages.length<S.totalMessages
     ?`<div class="load-more"><button class="load-more-btn" onclick="loadMoreMessages()">Load more</button></div>`:'');
+
+  // List header shows the active sort, Mailcraft style ("By Date ↓").
+  const fl = document.getElementById('filter-label');
+  if (fl) fl.textContent = S.sortOrder === 'size-desc' ? 'By Size' : 'By Date';
+  const fa = document.getElementById('filter-arrow');
+  if (fa) fa.textContent = S.sortOrder === 'date-asc' ? '↑' : '↓';
 
   updateStatusBar();
 
