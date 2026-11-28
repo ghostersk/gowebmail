@@ -1507,6 +1507,8 @@ function setFilter(mode) {
   S.filterUnread = (mode === 'unread');
   S.filterAttachment = (mode === 'attachment');
   S.sortOrder = (mode === 'unread' || mode === 'default' || mode === 'attachment') ? 'date-desc' : mode;
+  document.getElementById('list-tab-all')?.classList.toggle('active', !S.filterUnread);
+  document.getElementById('list-tab-unread')?.classList.toggle('active', S.filterUnread);
 
   // Update checkmarks
   ['default','unread','attachment','date-desc','date-asc','size-desc'].forEach(k => {
@@ -1532,6 +1534,37 @@ function setFilter(mode) {
 // Keep old names as aliases so nothing else breaks
 function toggleFilterUnread() { setFilter(S.filterUnread ? 'default' : 'unread'); }
 function setSortOrder(order) { setFilter(order); }
+
+// ── List tabs and status bar (Recraft shell) ─────────────────────────────────
+function setListTab(tab) { setFilter(tab === 'unread' ? 'unread' : 'default'); }
+function setReadingPane(p) { setViewPref('readingPane', p); }
+
+function updateStatusBar() {
+  const total = S.totalMessages || S.messages.length || 0;
+  const unread = S.messages.filter(m => !m.is_read).length;
+  const count = document.getElementById('sb-count');
+  if (count) count.textContent = total === 1 ? '1 item' : total + ' items';
+  const un = document.getElementById('sb-unread');
+  if (un) un.textContent = unread ? unread + ' unread' : '';
+
+  const pane = uiPrefsGet('readingPane', 'right');
+  document.getElementById('sb-pane-right')?.classList.toggle('on', pane === 'right');
+  document.getElementById('sb-pane-bottom')?.classList.toggle('on', pane === 'bottom');
+
+  const theme = document.documentElement.dataset.theme ||
+    (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const label = document.getElementById('sb-theme-label');
+  if (label) label.textContent = theme === 'dark' ? 'Dark' : 'Light';
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.dataset.theme ||
+    (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('gwm.theme', next); } catch (e) {}
+  updateStatusBar();
+}
 
 // ── Multi-select state ────────────────────────────────────────
 if (!window.SEL) window.SEL = { ids: new Set(), lastIdx: -1 };
@@ -1579,6 +1612,7 @@ function renderMessageList() {
     const emptyMsg = S.filterUnread ? 'No unread messages' : S.filterAttachment ? 'No messages with attachments' : 'No messages';
     list.innerHTML=`<div class="empty-state"><svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg><p>${emptyMsg}</p></div>`;
     updateRibbonState();
+    updateStatusBar();
     return;
   }
 
@@ -1591,7 +1625,8 @@ function renderMessageList() {
     const acctLabel = m.account_name || m.account_email || '';
     const fromLine = sentView
       ? `To: ${m.to_list || '(no recipient)'}`
-      : (m.from_name ? `${m.from_name} - ${m.from_email}` : (m.from_email||''));
+      : (m.from_name || m.from_email || '');
+    const fromTitle = sentView ? fromLine : (m.from_email ? `${m.from_name||''} <${m.from_email}>` : fromLine);
     return `
     <div class="message-item ${m.id===S.selectedMessageId&&!SEL.ids.size?'active':''} ${!m.is_read?'unread':''} ${SEL.ids.has(m.id)?'selected':''}"
          data-id="${m.id}" data-idx="${i}"
@@ -1604,13 +1639,11 @@ function renderMessageList() {
       <div class="msg-main">
         <div class="msg-top">
           <span class="msg-account-name" title="${esc(m.account_email||'')}">${esc(acctLabel)}</span>
-          <span class="msg-from" title="${esc(fromLine)}">${esc(fromLine)}</span>
+          <span class="msg-from" title="${esc(fromTitle)}">${esc(fromLine)}</span>
           <span class="msg-date">${formatDate(m.date)}</span>
         </div>
         <div class="msg-line2">
-          <span class="msg-text" title="${esc(m.subject||'(no subject)')}">
-            <span class="msg-subject">${esc(m.subject||'(no subject)')}</span>${m._threadCount?` <span class="msg-thread-count">${m._threadCount}</span>`:''}${m.preview?` — <span class="msg-preview">${esc(m.preview)}</span>`:''}
-          </span>
+          <span class="msg-subject" title="${esc(m.subject||'(no subject)')}">${esc(m.subject||'(no subject)')}</span>${m._threadCount?` <span class="msg-thread-count">${m._threadCount}</span>`:''}
           <span class="msg-icons">
             ${m.size?`<span class="msg-size">${formatSize(m.size)}</span>`:''}
             ${m.has_attachment?'<svg width="11" height="11" viewBox="0 0 24 24" fill="var(--muted)"><path d="M16.5 6v11.5c0 2.21-1.79 4-4 4s-4-1.79-4-4V5c0-1.38 1.12-2.5 2.5-2.5s2.5 1.12 2.5 2.5v10.5c0 .55-.45 1-1 1s-1-.45-1-1V6H10v9.5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V5c0-2.21-1.79-4-4-4S7 2.79 7 5v12.5c0 3.04 2.46 5.5 5.5 5.5s5.5-2.46 5.5-5.5V6h-1.5z"/></svg>':''}
@@ -1618,10 +1651,14 @@ function renderMessageList() {
             <span class="msg-star ${m.is_starred?'on':''}" onclick="toggleStar(${m.id},event)">${m.is_starred?'★':'☆'}</span>
           </span>
         </div>
+        ${m.preview?`<div class="msg-preview">${esc(m.preview)}</div>`:''}
       </div>
     </div>`;
   }).join('')+(S.messages.length<S.totalMessages
     ?`<div class="load-more"><button class="load-more-btn" onclick="loadMoreMessages()">Load more</button></div>`:'');
+
+  updateStatusBar();
+
 
   // Enable drag-drop onto folder nav items
   document.querySelectorAll('.nav-item[data-fid]').forEach(el=>{

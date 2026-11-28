@@ -1,22 +1,17 @@
 {{template "base" .}}
 {{define "title"}}GoWebMail{{end}}
 {{define "body_class"}}app-page{{end}}
+{{define "styles"}}<link rel="stylesheet" href="/static/css/recraft.css?v=1">{{end}}
 
 {{define "body"}}
 <div class="app" id="app-root" data-mob-view="list">
-  <!-- Top command row (Outlook-style; hidden on mobile) -->
+  <!-- Title bar -->
   <header class="topbar" id="topbar">
+    <span class="app-mark" title="GoWebMail" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+    </span>
     <button class="icon-btn" id="tb-menu-btn" onclick="toggleSidebarCollapse()" title="Collapse sidebar" aria-label="Collapse sidebar" style="flex-shrink:0">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
-    </button>
-    <button class="tb-icon on" id="rail-mail" onclick="showMail()" title="Mail" aria-label="Mail">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
-    </button>
-    <button class="tb-icon" id="rail-cal" onclick="showCalendar()" title="Calendar" aria-label="Calendar">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V8h16v13z"/></svg>
-    </button>
-    <button class="tb-icon" id="rail-people" onclick="showContacts()" title="People" aria-label="People">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 0H4v2h16V0zM0 4v18h24V4H0zm22 16H2V6h20v14zM12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-6 6c0-2.21 2.69-4 6-4s6 1.79 6 4H6z"/></svg>
     </button>
     <div class="filter-dropdown">
       <button class="tb-icon" id="view-dropdown-btn" title="View settings" aria-label="View settings" onclick="toggleViewDropdown(event)" aria-haspopup="true" aria-expanded="false">
@@ -155,6 +150,19 @@
     <button class="compose-btn" onclick="window.open('/compose','_blank')" style="padding:5px 8px;font-size:11px" title="Compose in new tab" aria-label="Compose in new tab">↗</button>
   </div>
 
+  <!-- Module rail -->
+  <nav class="rail" aria-label="Modules">
+    <button class="tb-icon on" id="rail-mail" onclick="showMail()" title="Mail" aria-label="Mail">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+    </button>
+    <button class="tb-icon" id="rail-cal" onclick="showCalendar()" title="Calendar" aria-label="Calendar">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V8h16v13z"/></svg>
+    </button>
+    <button class="tb-icon" id="rail-people" onclick="showContacts()" title="People" aria-label="People">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 0H4v2h16V0zM0 4v18h24V4H0zm22 16H2V6h20v14zM12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-6 6c0-2.21 2.69-4 6-4s6 1.79 6 4H6z"/></svg>
+    </button>
+  </nav>
+
   <!-- Sidebar -->
   <aside class="sidebar">
     <div class="nav-section">
@@ -175,13 +183,15 @@
   <div class="mail-view" id="mail-view">
   <div class="message-list-panel">
     <div class="panel-header">
-      <div style="display:flex;align-items:center;gap:6px;min-width:0">
-        <button class="icon-btn" id="sidebar-expand-btn" onclick="toggleSidebarCollapse()" title="Show sidebar" aria-label="Show sidebar" style="flex-shrink:0">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
-        </button>
-        <span class="panel-title" id="panel-title">Unified Inbox</span>
+      <button class="icon-btn" id="sidebar-expand-btn" onclick="toggleSidebarCollapse()" title="Show sidebar" aria-label="Show sidebar" style="flex-shrink:0">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
+      </button>
+      <div class="list-tabs" role="tablist" aria-label="Message filter">
+        <button class="list-tab active" id="list-tab-all" role="tab" onclick="setListTab('all')">All</button>
+        <button class="list-tab" id="list-tab-unread" role="tab" onclick="setListTab('unread')">Unread</button>
       </div>
-      <div style="display:flex;align-items:center;gap:6px">
+      <span class="panel-title sr-only" id="panel-title">Unified Inbox</span>
+      <div style="display:flex;align-items:center;gap:6px;margin-left:auto">
         <span class="panel-count" id="panel-count"></span>
         <div class="filter-dropdown" id="labels-dropdown">
           <button class="filter-dropdown-btn" id="labels-dropdown-btn" title="Labels" onclick="toggleLabelsDropdown(event)" aria-haspopup="true" aria-expanded="false">
@@ -279,6 +289,20 @@
     <div id="cal-grid" style="flex:1;overflow-y:auto"></div>
   </div>
   </div><!-- .app-body -->
+
+  <!-- Status bar -->
+  <footer class="statusbar" id="statusbar">
+    <span class="sb-item" id="sb-count">0 items</span>
+    <span class="sb-item" id="sb-unread"></span>
+    <span class="sb-spacer"></span>
+    <span class="sb-item" id="sb-sync"></span>
+    <button class="sb-item" id="sb-theme" onclick="toggleTheme()" title="Switch light / dark">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+      <span id="sb-theme-label">Theme</span>
+    </button>
+    <button class="sb-item" id="sb-pane-right" onclick="setReadingPane('right')" title="Reading pane: right">Right</button>
+    <button class="sb-item" id="sb-pane-bottom" onclick="setReadingPane('bottom')" title="Reading pane: bottom">Bottom</button>
+  </footer>
 </div>
 
 <!-- About modal -->
