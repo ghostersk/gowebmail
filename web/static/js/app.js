@@ -30,6 +30,16 @@ function uiPrefsSet(key, val) {
 }
 function isAccountCollapsed(accId) { return uiPrefsGet('ac_'+accId, false); }
 function setAccountCollapsed(accId, v) { uiPrefsSet('ac_'+accId, v); }
+// "Today" / "Yesterday" / weekday name for a message list section header.
+function dateGroupLabel(date) {
+  const d = new Date(date), now = new Date();
+  const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = (day(now) - day(d)) / 86400000;
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  if (diff < 7) return d.toLocaleDateString([], { weekday: 'long' });
+  return d.toLocaleDateString([], { month: 'long', day: 'numeric' });
+}
 
 // ── View settings (density / reading pane position / sidebar mode) ──────────
 function applyViewPrefs() {
@@ -1620,14 +1630,22 @@ function renderMessageList() {
   updateBulkBar();
 
   const sentView = isSentFolderView();
+  const grouped = S.sortOrder === 'date-desc';
+  let lastGroup = null;
 
   list.innerHTML=msgs.map((m,i)=>{
     const acctLabel = m.account_name || m.account_email || '';
+    let header = '';
+    if (grouped) {
+      const g = dateGroupLabel(m.date);
+      if (g !== lastGroup) { lastGroup = g; header = `<div class="msg-group"><span>${esc(g)}</span></div>`; }
+    }
     const fromLine = sentView
       ? `To: ${m.to_list || '(no recipient)'}`
       : (m.from_name || m.from_email || '');
     const fromTitle = sentView ? fromLine : (m.from_email ? `${m.from_name||''} <${m.from_email}>` : fromLine);
     return `
+    ${header}
     <div class="message-item ${m.id===S.selectedMessageId&&!SEL.ids.size?'active':''} ${!m.is_read?'unread':''} ${SEL.ids.has(m.id)?'selected':''}"
          data-id="${m.id}" data-idx="${i}"
          draggable="true"
