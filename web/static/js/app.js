@@ -948,8 +948,7 @@ function renderFolders() {
         <svg viewBox="0 0 24 24" fill="currentColor">${FOLDER_ICONS[f.folder_type]||FOLDER_ICONS.custom}</svg>
         ${esc(f.name)}
         <span class="folder-count-group">
-          ${f.folder_type==='inbox' && f.unread_count>0 ? `<span class="unread-badge">${f.unread_count}</span>` : ''}
-          ${f.total_count>0?`<span class="folder-total-count">${f.folder_type==='inbox' && f.unread_count>0?'/':''}${f.total_count}</span>`:''}
+          ${f.unread_count>0 ? `<span class="unread-badge">${f.unread_count}</span>` : (f.total_count>0?`<span class="folder-total-count">${f.total_count}</span>`:'')}
         </span>
         ${!f.sync_enabled?'<span style="font-size:9px;color:var(--muted)" title="Sync disabled">\u29b8</span>':''}
       </div>`).join('');
@@ -2171,7 +2170,14 @@ function renderMessageDetail(msg, showRemoteContent, targetId='message-detail') 
   // header), body/labels/attachments inside, and Reply/Reply all/Forward in a footer.
   // Secondary actions (star, snooze, headers, download, …) live in the ⋯ dropdown.
   detail.innerHTML=`
-    <div class="pane-title" title="${esc(msg.subject||'(no subject)')}">${esc(msg.subject||'(no subject)')}</div>
+    <div class="pane-head">
+      <div class="pane-title" title="${esc(msg.subject||'(no subject)')}">${esc(msg.subject||'(no subject)')}</div>
+      <div class="pane-actions">
+        <button class="icon-btn" onclick="openReplyTo(${msg.id})" title="Reply" aria-label="Reply"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg></button>
+        <button class="icon-btn" onclick="openReplyAll(${msg.id})" title="Reply all" aria-label="Reply all"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z" opacity=".5" transform="translate(4 -3) scale(.8)"/><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg></button>
+        <button class="icon-btn" onclick="openForward('${targetId}')" title="Forward" aria-label="Forward"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg></button>
+      </div>
+    </div>
     <div class="msg-card">
       <div class="msg-card-header">
         <div class="msg-avatar" style="background:${msg.account_color||'var(--surface3)'}" title="${esc(msg.from_email||'')}">${initials(msg.from_name||msg.from_email||'?')}</div>
@@ -2211,11 +2217,6 @@ function renderMessageDetail(msg, showRemoteContent, targetId='message-detail') 
       </div>
       <div class="detail-body">${bodyHtml}</div>
       ${attachHtml}
-    </div>
-    <div class="pane-footer">
-      <button class="btn-secondary" onclick="openReplyTo(${msg.id})">Reply</button>
-      <button class="btn-secondary" onclick="openReplyAll(${msg.id})">Reply all</button>
-      <button class="btn-secondary" onclick="openForward('${targetId}')">Forward</button>
     </div>`;
 
   // Auto-size iframe via postMessage from injected height-reporting script.

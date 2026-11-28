@@ -391,10 +391,12 @@ svg{display:block}
 .no-message svg{width:46px;height:46px;fill:var(--border-strong)}
 .no-message h3{font-size:16px;font-weight:600;color:var(--text)}
 .no-message p{font-size:13px}
+.pane-head{display:flex;align-items:center;gap:10px;padding:16px 24px 10px}
 .pane-title{
-  font-size:20px;font-weight:600;line-height:1.3;padding:18px 24px 12px;
+  flex:1;min-width:0;font-size:20px;font-weight:600;line-height:1.3;
   color:var(--text);word-break:break-word;
 }
+.pane-actions{display:flex;align-items:center;gap:2px;flex:0 0 auto}
 .msg-card{
   margin:0 20px 18px;border:1px solid var(--border);border-radius:var(--radius-sheet);
   background:var(--surface);overflow:hidden;
@@ -451,9 +453,6 @@ svg{display:block}
 }
 .attachment-chip:hover{background:var(--hover);text-decoration:none}
 .attachment-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pane-footer{
-  display:flex;gap:8px;padding:12px 20px 24px;border-top:1px solid var(--border-faint);
-}
 .quote-divider{border-top:1px solid var(--border);margin:14px 0}
 .thread-btn-wrap{position:relative}
 .thread-dropdown{
