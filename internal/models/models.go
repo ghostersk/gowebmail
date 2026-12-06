@@ -192,9 +192,10 @@ type NoteImport struct {
 	UpdatedAt string `json:"updated_at"`
 }
 
-// Passkey is a listed WebAuthn credential (ID is hex of the credential id).
+// Passkey is a listed WebAuthn credential.
 type Passkey struct {
-	ID         string `json:"id"`
+	ID         int64  `json:"id"`
+	CredID     string `json:"cred_id"`
 	Name       string `json:"name"`
 	CreatedAt  string `json:"created_at"`
 	LastUsedAt string `json:"last_used_at"`

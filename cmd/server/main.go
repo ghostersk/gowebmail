@@ -168,6 +168,8 @@ func main() {
 	auth.HandleFunc("/login", h.Auth.ShowLogin).Methods("GET")
 	auth.Handle("/login", middleware.BruteForceProtect(database, cfg, http.HandlerFunc(h.Auth.Login))).Methods("POST")
 	auth.HandleFunc("/logout", h.Auth.Logout).Methods("POST")
+	auth.HandleFunc("/passkey/login/begin", h.Auth.PasskeyLoginBegin).Methods("POST")
+	auth.HandleFunc("/passkey/login/finish", h.Auth.PasskeyLoginFinish).Methods("POST")
 
 	// MFA (session exists but mfa_verified=0)
 	mfaR := r.PathPrefix("/auth/mfa").Subrouter()
@@ -326,6 +328,12 @@ func main() {
 	api.HandleFunc("/notes/{id:[0-9]+}", h.API.GetNote).Methods("GET")
 	api.HandleFunc("/notes/{id:[0-9]+}", h.API.UpdateNote).Methods("PUT")
 	api.HandleFunc("/notes/{id:[0-9]+}", h.API.DeleteNote).Methods("DELETE")
+
+	// WebAuthn passkeys: registration for signed-in users, discoverable login
+	api.HandleFunc("/passkeys", h.API.PasskeyList).Methods("GET")
+	api.HandleFunc("/passkeys/register/begin", h.API.PasskeyRegisterBegin).Methods("POST")
+	api.HandleFunc("/passkeys/register/finish", h.API.PasskeyRegisterFinish).Methods("POST")
+	api.HandleFunc("/passkeys/{id:[0-9]+}", h.API.PasskeyDelete).Methods("DELETE")
 
 	// Calendar events
 	api.HandleFunc("/calendar/events", h.API.ListCalendarEvents).Methods("GET")

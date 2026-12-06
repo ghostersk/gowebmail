@@ -17,19 +17,19 @@ func (d *DB) CreatePasskey(userID int64, credID, pubKey []byte, name string) err
 }
 
 func (d *DB) ListPasskeys(userID int64) ([]models.Passkey, error) {
-	rows, err := d.sql.Query(`SELECT credential_id, name, created_at, last_used_at FROM user_passkeys WHERE user_id=? ORDER BY created_at DESC`, userID)
+	rows, err := d.sql.Query(`SELECT id, credential_id, name, created_at, last_used_at FROM user_passkeys WHERE user_id=? ORDER BY created_at DESC`, userID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	out := []models.Passkey{}
 	for rows.Next() {
-		var credID []byte
 		var p models.Passkey
-		if err := rows.Scan(&credID, &p.Name, &p.CreatedAt, &p.LastUsedAt); err != nil {
+		var credID []byte
+		if err := rows.Scan(&p.ID, &credID, &p.Name, &p.CreatedAt, &p.LastUsedAt); err != nil {
 			return nil, err
 		}
-		p.ID = hex.EncodeToString(credID)
+		p.CredID = hex.EncodeToString(credID)
 		out = append(out, p)
 	}
 	return out, rows.Err()
@@ -65,4 +65,23 @@ func (d *DB) TouchPasskey(credID []byte) error {
 		return fmt.Errorf("touch passkey: %w", err)
 	}
 	return nil
+}
+
+// ListPasskeySecrets returns the raw credential material for a user's passkeys
+// (needed to build WebAuthn user entities for ceremonies).
+func (d *DB) ListPasskeySecrets(userID int64) ([]models.PasskeySecret, error) {
+	rows, err := d.sql.Query(`SELECT id, user_id, name, credential_id, public_key FROM user_passkeys WHERE user_id=? ORDER BY created_at`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []models.PasskeySecret{}
+	for rows.Next() {
+		var s models.PasskeySecret
+		if err := rows.Scan(&s.ID, &s.UserID, &s.Name, &s.CredentialID, &s.PublicKey); err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, rows.Err()
 }
