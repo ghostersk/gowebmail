@@ -13,8 +13,8 @@ function _setView(view) {
     document.getElementById(id)?.classList.remove('active');
   });
   // App rail active state (nav-contacts/nav-calendar no longer exist — rail replaced them)
-  const railFor = { mail: 'rail-mail', contacts: 'rail-people', calendar: 'rail-cal' }[view];
-  ['rail-mail', 'rail-cal', 'rail-people'].forEach(id => {
+  const railFor = { mail: 'rail-mail', contacts: 'rail-people', calendar: 'rail-cal', notes: 'rail-notes' }[view];
+  ['rail-mail', 'rail-cal', 'rail-people', 'rail-notes'].forEach(id => {
     document.getElementById(id)?.classList.toggle('on', id === railFor);
   });
   // The ribbon belongs to the module in view (Mailcraft redraws it per module)
@@ -27,6 +27,8 @@ function _setView(view) {
   if (mailView) mailView.style.display = view === 'mail' ? '' : 'none';
   if (contacts) contacts.style.display = view === 'contacts' ? 'flex' : 'none';
   if (calendar) calendar.style.display = view === 'calendar' ? 'flex' : 'none';
+  const notes = document.getElementById('notes-panel');
+  if (notes) notes.style.display = view === 'notes' ? 'flex' : 'none';
   // Hide sidebar in calendar/contacts views (Outlook-style: sidebar only in Mail)
   const appRoot = document.getElementById('app-root');
   if (appRoot) appRoot.setAttribute('data-sidebar-view', view);
@@ -53,6 +55,12 @@ function showCalendar() {
   document.getElementById('nav-calendar')?.classList.add('active');
   if (typeof mobCloseNav === 'function') { mobCloseNav(); mobSetView('list'); }
   calRender();
+}
+
+function showNotes() {
+  _setView('notes');
+  if (typeof mobCloseNav === 'function') { mobCloseNav(); mobSetView('list'); }
+  loadNotes();
 }
 
 // Patch selectFolder — called from app.js sidebar click handlers.

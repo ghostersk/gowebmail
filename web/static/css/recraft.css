@@ -579,7 +579,7 @@ input::placeholder,textarea::placeholder{color:var(--text-disabled)}
    Modals and dialogs
    ========================================================================== */
 .modal-overlay{
-  position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
+  position:fixed;inset:0;z-index:205;display:flex;align-items:center;justify-content:center;
   background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .16s;
 }
 .modal-overlay.open{opacity:1;pointer-events:auto}
@@ -904,12 +904,22 @@ input::placeholder,textarea::placeholder{color:var(--text-disabled)}
 #app-root[data-sidebar="collapsed"] .sidebar-resize,
 #app-root[data-sidebar="auto"] .sidebar-resize{display:none}
 #app-root[data-sidebar-view="calendar"] .sidebar,
-#app-root[data-sidebar-view="contacts"] .sidebar{display:none}
+#app-root[data-sidebar-view="contacts"] .sidebar,
+#app-root[data-sidebar-view="notes"] .sidebar{display:none}
 
 #app-root[data-density="compact"] .message-item{padding:8px 14px}
 #app-root[data-density="comfortable"] .message-item{padding:14px 16px}
 #app-root[data-density="comfortable"] .msg-line2{flex-wrap:wrap}
 #app-root[data-density="comfortable"] .msg-text{white-space:normal;flex-basis:100%}
+
+/* Notes module: list pane + editor pane (people-row/heads reused) */
+.notes-wrap{display:flex;height:100%;min-height:0;flex:1;min-width:0}
+.notes-pane{width:280px;flex:0 0 280px;display:flex;flex-direction:column;border-right:1px solid var(--border-faint);min-height:0;background:var(--panel)}
+.notes-detail{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg)}
+.notes-actions{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border-faint);flex:none}
+.notes-editor{flex:1;display:flex;flex-direction:column;min-height:0;padding:12px 14px;gap:8px}
+.notes-title{background:transparent;border:none;outline:none;font-size:17px;font-weight:600;color:var(--text);font-family:inherit;padding:2px 0}
+.notes-body{flex:1;min-height:0;background:transparent;border:none;outline:none;resize:none;color:var(--text);font-family:inherit;font-size:13.5px;line-height:1.55}
 
 /* ============================================================================
    Small screens
@@ -964,6 +974,14 @@ input::placeholder,textarea::placeholder{color:var(--text-disabled)}
 .rb-btn:hover{background:var(--hover)}
 .rb-btn.on{background:var(--accent-soft);color:var(--accent-text)}
 .rb-btn.on svg{color:var(--accent-text)}
+/* Split button (New Email + caret dropdown) */
+.rb-split{display:inline-flex;align-items:stretch;flex:none}
+.rb-split .rb-btn:first-child{border-radius:6px 0 0 6px}
+.rb-caret{
+  display:inline-flex;align-items:center;justify-content:center;width:16px;padding:0;
+  border:none;background:transparent;color:var(--text-dim);cursor:pointer;border-radius:0 6px 6px 0;
+}
+.rb-caret:hover{background:var(--hover);color:var(--text)}
 .rb-btn[disabled]{opacity:.45;pointer-events:none}
 .rb-btn.big{flex-direction:column;gap:3px;padding:5px 10px;font-size:11.5px}
 .rb-cap{font-size:10.5px;color:var(--text-dim);margin-top:2px;text-align:center;white-space:nowrap}

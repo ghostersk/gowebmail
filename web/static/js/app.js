@@ -521,9 +521,9 @@ async function syncNow(id, e) {
 }
 
 // ── Edit Account modal ─────────────────────────────────────────────────────
-// Opened from the Settings modal's Accounts tab; stacks above it (see
-// #edit-account-modal z-index in CSS) rather than closing Settings, so
-// Cancel/Save land the user back in Settings automatically.
+// Opened from the Settings modal's Accounts tab; .modal-overlay (z-index 205)
+// stacks above .backstage-overlay (200), so Cancel/Save land the user back in
+// Settings automatically.
 async function openEditAccount(id) {
   const r=await api('GET','/accounts/'+id);
   if (!r) return;
@@ -2509,7 +2509,7 @@ const RB_IC = {
 };
 const RIBBON = {
   mail: [
-    { cap:'New', rows:[ [ {ic:'mail', l:'New Email', big:1, fn:'openCompose()'}, {ic:'plus', l:'New Items', big:1, fn:'toggleComposeDropdown(event)'} ] ] },
+    { cap:'New', rows:[ [ {ic:'mail', l:'New Email', big:1, fn:'openCompose()', split:1} ] ] },
     { cap:'Delete', rows:[ [ {ic:'trash', l:'Delete', k:'delete', fn:"ribbonAct('delete')"}, {ic:'archive', l:'Archive', k:'archive', fn:"ribbonAct('archive')"} ] ] },
     { cap:'Respond', rows:[ [ {ic:'reply', l:'Reply', k:'reply', fn:"ribbonAct('reply')"}, {ic:'reply', l:'Reply All', k:'replyall', fn:"ribbonAct('replyall')"} ], [ {ic:'forward', l:'Forward', fn:'openForward(S.selectedMessageId)'}, {ic:'forward', l:'Fwd as Attachment', fn:'openForwardAsAttachment(S.selectedMessageId)'} ] ] },
     { cap:'Move', rows:[ [ {ic:'folder', l:'Move', k:'move', fn:'ribbonMoveMenu(event)'}, {ic:'gear', l:'Rules', fn:"ribbonAct('rules')"} ] ] },
@@ -2525,10 +2525,16 @@ const RIBBON = {
   contacts: [
     { cap:'New', rows:[ [ {ic:'contact', l:'New Contact', big:1, fn:'openContactForm()'} ] ] },
   ],
+  notes: [
+    { cap:'Note', rows:[ [ {ic:'plus', l:'New Note', big:1, fn:'noteNew()'}, {ic:'save', l:'Save', big:1, fn:'noteSave()'}, {ic:'trash', l:'Delete', fn:'noteDelete()'} ] ] },
+    { cap:'Transfer', rows:[ [ {ic:'import', l:'Export', fn:'noteExport()'}, {ic:'import', l:'Import', fn:'noteImportClick()'}, {ic:'mail', l:'Send as Email', fn:'noteSendAsEmail()'} ] ] },
+  ],
 };
 function rbSvg(ic, size){ return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor"><path d="${RB_IC[ic]}"/></svg>`; }
 function rbBtn(it, big){
-  return `<button class="rb-btn${big?' big':''}${it.on?' on':''}"${it.k?` data-rb="${it.k}"`:''} onclick="${it.fn}" title="${it.t||it.l}">${rbSvg(it.ic, big?24:16)}${it.nl?'':`<span>${it.l}</span>`}</button>`;
+  const btn = `<button class="rb-btn${big?' big':''}${it.on?' on':''}"${it.k?` data-rb="${it.k}"`:''} onclick="${it.fn}" title="${it.t||it.l}">${rbSvg(it.ic, big?24:16)}${it.nl?'':`<span>${it.l}</span>`}</button>`;
+  if (!it.split) return btn;
+  return `<span class="rb-split">${btn}<button class="rb-caret" onclick="toggleComposeDropdown(event)" title="More">▾</button></span>`;
 }
 // Ribbon tabs (Mailcraft: File opens Backstage; the rest swap the ribbon's content).
 let _ribbonTab = 'home';
