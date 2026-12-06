@@ -318,6 +318,15 @@ func main() {
 	api.HandleFunc("/contacts/{id:[0-9]+}", h.API.UpdateContact).Methods("PUT")
 	api.HandleFunc("/contacts/{id:[0-9]+}", h.API.DeleteContact).Methods("DELETE")
 
+	// Notes (encrypted per signed-in user; see internal/db/notes.go)
+	api.HandleFunc("/notes", h.API.ListNotes).Methods("GET")
+	api.HandleFunc("/notes", h.API.CreateNote).Methods("POST")
+	api.HandleFunc("/notes/export", h.API.ExportNotes).Methods("GET")
+	api.HandleFunc("/notes/import", h.API.ImportNotes).Methods("POST")
+	api.HandleFunc("/notes/{id:[0-9]+}", h.API.GetNote).Methods("GET")
+	api.HandleFunc("/notes/{id:[0-9]+}", h.API.UpdateNote).Methods("PUT")
+	api.HandleFunc("/notes/{id:[0-9]+}", h.API.DeleteNote).Methods("DELETE")
+
 	// Calendar events
 	api.HandleFunc("/calendar/events", h.API.ListCalendarEvents).Methods("GET")
 	api.HandleFunc("/calendar/events", h.API.CreateCalendarEvent).Methods("POST")
