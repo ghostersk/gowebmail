@@ -1544,6 +1544,7 @@ function clearSearchFilters() {
 }
 
 async function loadMessages(append) {
+  syncSearchScopeLabel();
   const list=document.getElementById('message-list');
   if (!append) list.innerHTML='<div class="spinner" style="margin-top:60px"></div>';
   let result;
@@ -2597,6 +2598,73 @@ function syncRibbonMode(){
   if(vs) vs.textContent=(_ribbonMode==='simplified'?'✓ ':'○ ')+'Simplified Ribbon';
 }
 document.addEventListener('click',e=>{ const m=document.getElementById('rb-mode-menu'); if(m&&m.style.display==='block'&&!e.target.closest('.rb-mode-wrap')) m.style.display='none'; });
+
+// ── Search scope at the search bar's right end (Mailcraft: "Current Folder ▾") ──
+function searchScopeState(){
+  const v=(document.getElementById('sf-mailbox-scope')||{}).value||'';
+  if(v.indexOf('folder:')===0) return 'folder';
+  if(v.indexOf('account:')===0) return 'account';
+  return '';
+}
+function syncSearchScopeLabel(){
+  const el=document.getElementById('search-scope-label'); if(!el) return;
+  const s=searchScopeState();
+  el.textContent = s==='folder' ? 'Current Folder' : s==='account' ? 'This Account' : 'All Mailboxes';
+}
+function setSearchScope(kind){
+  const sel=document.getElementById('sf-mailbox-scope');
+  const cur=S.folders.find(f=>String(f.id)===String(S.currentFolder));
+  if(sel&&cur) sel.value = kind==='folder' ? 'folder:'+cur.id : kind==='account' ? 'account:'+cur.account_id : '';
+  syncSearchScopeLabel();
+  const m=document.getElementById('search-scope-menu'); if(m) m.style.display='none';
+  if(S.searchQuery) applySearchFilters();
+}
+function toggleSearchScopeMenu(e){
+  e.stopPropagation();
+  const m=document.getElementById('search-scope-menu');
+  if(m) m.style.display=m.style.display==='block'?'none':'block';
+}
+document.addEventListener('click',e=>{ const m=document.getElementById('search-scope-menu'); if(m&&m.style.display==='block'&&!e.target.closest('#search-scope-wrap')) m.style.display='none'; });
+
+// ── Command palette ("Search commands") ─────────────────────────────────────
+const COMMANDS = [
+  ['New mail','openCompose()'],
+  ['Compose in new tab',"window.open('/compose','_blank')"],
+  ['Send / Receive all accounts','sendReceiveAll()'],
+  ['Mail','showMail()'],
+  ['Calendar','showCalendar()'],
+  ['Contacts','showContacts()'],
+  ['Day view',"calSetView('day')"],
+  ['Week view',"calSetView('week')"],
+  ['Month view',"calSetView('month')"],
+  ['New event','openEventForm()'],
+  ['New contact','openContactForm()'],
+  ['Settings','openSettings()'],
+  ['Add account','openAddAccountModal()'],
+  ['Switch theme','toggleTheme()'],
+  ['About GoWebMail',"document.getElementById('about-modal').classList.add('open')"],
+];
+let _cmdFiltered = COMMANDS.map((_,i)=>i);
+function openCommandPalette(){
+  const o=document.getElementById('cmd-palette'); if(!o) return;
+  o.classList.add('open');
+  const i=document.getElementById('cmd-palette-input'); i.value='';
+  renderCommandPalette(); i.focus();
+}
+function closeCommandPalette(){ const o=document.getElementById('cmd-palette'); if(o) o.classList.remove('open'); }
+function renderCommandPalette(){
+  const q=(document.getElementById('cmd-palette-input').value||'').trim().toLowerCase();
+  _cmdFiltered = COMMANDS.map((c,i)=>[c,i]).filter(([c])=>!q||c[0].toLowerCase().includes(q)).map(([,i])=>i);
+  const list=document.getElementById('cmd-palette-list');
+  list.innerHTML = _cmdFiltered.length
+    ? _cmdFiltered.map(i=>`<div class="filter-opt" onmousedown="event.preventDefault();runCommand(${i})">${esc(COMMANDS[i][0])}</div>`).join('')
+    : '<div class="filter-opt" style="color:var(--text-dim)">No commands</div>';
+}
+function runCommand(i){ closeCommandPalette(); try{ new Function(COMMANDS[i][1])(); }catch(e){} }
+function cmdPaletteKey(e){
+  if(e.key==='Escape') closeCommandPalette();
+  else if(e.key==='Enter'&&_cmdFiltered.length) runCommand(_cmdFiltered[0]);
+}
 // Actions act on the multi-selection (SEL.ids) when present, otherwise on the
 // open message (S.selectedMessageId). Move reuses the shared context menu
 // (#ctx-menu), positioned at the click point by showCtxMenu().
