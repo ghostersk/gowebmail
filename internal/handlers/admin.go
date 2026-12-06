@@ -1,7 +1,9 @@
 package handlers
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -107,6 +109,7 @@ func (h *AdminHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 func (h *AdminHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	targetID, _ := strconv.ParseInt(vars["id"], 10, 64)
+	adminID := middleware.GetUserID(r)
 
 	var req struct {
 		IsActive   *bool  `json:"is_active"`
@@ -117,6 +120,23 @@ func (h *AdminHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		h.writeError(w, http.StatusBadRequest, "invalid request")
 		return
+	}
+
+	if req.Role != "" {
+		if req.Role != string(models.RoleAdmin) && req.Role != string(models.RoleUser) {
+			h.writeError(w, http.StatusBadRequest, "invalid role")
+			return
+		}
+		// Losing your own admin role locks nobody out of promoting a successor,
+		// but it would also strip your own access mid-session.
+		if targetID == adminID && req.Role != string(models.RoleAdmin) {
+			h.writeError(w, http.StatusBadRequest, "cannot demote yourself")
+			return
+		}
+		if err := h.db.UpdateUserRole(targetID, req.Role); err != nil {
+			h.writeError(w, http.StatusInternalServerError, "failed to update role")
+			return
+		}
 	}
 
 	if req.IsActive != nil {
@@ -142,10 +162,8 @@ func (h *AdminHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	adminID := middleware.GetUserID(r)
 	h.db.WriteAudit(&adminID, models.AuditUserUpdate,
 		"updated user id:"+vars["id"], middleware.ClientIP(r), r.UserAgent())
-
 	h.writeJSON(w, map[string]bool{"ok": true})
 }
 
@@ -160,6 +178,10 @@ func (h *AdminHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.db.DeleteUser(targetID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			h.writeError(w, http.StatusBadRequest, "cannot delete that account (admins are protected)")
+			return
+		}
 		h.writeError(w, http.StatusInternalServerError, "delete failed")
 		return
 	}

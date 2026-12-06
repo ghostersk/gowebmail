@@ -809,6 +809,14 @@ func (d *DB) UpdateUserPassword(userID int64, newPassword string) error {
 	return err
 }
 
+// UpdateUserRole sets a user's role ("admin" or "user"); callers validate the value.
+func (d *DB) UpdateUserRole(userID int64, role string) error {
+	_, err := d.sql.Exec(
+		`UPDATE users SET role=?, updated_at=datetime('now') WHERE id=?`, role, userID,
+	)
+	return err
+}
+
 // AdminListAdmins returns (username, email, mfa_enabled) for all admin-role users.
 func (d *DB) AdminListAdmins() ([]struct {
 	Username   string
@@ -876,8 +884,15 @@ func (d *DB) SetUserActive(userID int64, active bool) error {
 }
 
 func (d *DB) DeleteUser(userID int64) error {
-	_, err := d.sql.Exec(`DELETE FROM users WHERE id=? AND role != 'admin'`, userID)
-	return err
+	// Admin accounts are protected here; callers map the no-op to a 4xx.
+	res, err := d.sql.Exec(`DELETE FROM users WHERE id=? AND role != 'admin'`, userID)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
 }
 
 func (d *DB) TouchLastLogin(userID int64) {
