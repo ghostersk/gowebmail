@@ -192,6 +192,23 @@ type NoteImport struct {
 	UpdatedAt string `json:"updated_at"`
 }
 
+// Passkey is a listed WebAuthn credential (ID is hex of the credential id).
+type Passkey struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	CreatedAt  string `json:"created_at"`
+	LastUsedAt string `json:"last_used_at"`
+}
+
+// PasskeySecret carries the raw credential material for ceremony verification.
+type PasskeySecret struct {
+	ID           int64
+	UserID       int64
+	Name         string
+	CredentialID []byte
+	PublicKey    []byte
+}
+
 // Attachment holds metadata for email attachments.
 type Attachment struct {
 	ID          int64  `json:"id"`

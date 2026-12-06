@@ -198,6 +198,16 @@ func (d *DB) Migrate() error {
 			updated_at TEXT NOT NULL
 		)`,
 		`CREATE INDEX IF NOT EXISTS idx_notes_user ON notes(user_id)`,
+		// WebAuthn passkeys; credential material is public by design (no encryption).
+		`CREATE TABLE IF NOT EXISTS user_passkeys (
+			id            INTEGER PRIMARY KEY AUTOINCREMENT,
+			user_id       INTEGER NOT NULL,
+			credential_id BLOB    NOT NULL UNIQUE,
+			public_key    BLOB    NOT NULL,
+			name          TEXT    NOT NULL,
+			created_at    TEXT    NOT NULL,
+			last_used_at  TEXT    NOT NULL
+		)`,
 	}
 
 	for _, stmt := range stmts {
