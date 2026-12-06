@@ -57,27 +57,10 @@ function applyViewPrefs() {
   const density = uiPrefsGet('density', 'compact');
   const pane = uiPrefsGet('readingPane', 'right');
   const sidebarMode = uiPrefsGet('sidebarMode', 'expanded');
-  const conv = uiPrefsGet('conversations', 'on');
-  [['on','Conversations'],['off','Individual emails']].forEach(([v,label]) => {
-    const el = document.getElementById('vopt-conv-'+v);
-    if (el) el.textContent = (v===conv?'✓ ':'○ ') + label;
-  });
   const root = document.getElementById('app-root');
   if (root) { root.dataset.density = density; root.dataset.readingPane = pane; root.dataset.sidebar = sidebarMode; }
   const sw = uiPrefsGet('sidebarWidthPx', null);
   if (sw) document.documentElement.style.setProperty('--sidebar-w', sw+'px');
-  [['compact','Compact'],['comfortable','Comfortable']].forEach(([v,label]) => {
-    const el = document.getElementById('vopt-density-'+v);
-    if (el) el.textContent = (v===density?'✓ ':'○ ') + label;
-  });
-  [['right','Right'],['bottom','Bottom']].forEach(([v,label]) => {
-    const el = document.getElementById('vopt-pane-'+v);
-    if (el) el.textContent = (v===pane?'✓ ':'○ ') + label;
-  });
-  [['expanded','Pinned (always visible)'],['collapsed','Minimized'],['auto','Auto-hide (peek on hover)']].forEach(([v,label]) => {
-    const el = document.getElementById('vopt-sidebar-'+v);
-    if (el) el.textContent = (v===sidebarMode?'✓ ':'○ ') + label;
-  });
   const listPanel = document.querySelector('.message-list-panel');
   if (listPanel) {
     const widthPx = uiPrefsGet('panelWidthPx', null);
@@ -178,10 +161,9 @@ function toggleSidebarCollapse() {
   const cur = uiPrefsGet('sidebarMode', 'expanded');
   setViewPref('sidebarMode', cur === 'expanded' ? 'collapsed' : 'expanded');
 }
-// Top-row menus (File/View/Help/Profile) share one outside-click listener; a
+// Top-row menus (Profile/Bell) share one outside-click listener; a
 // stale close handler must never swallow the click that opens the next menu.
-const TOP_MENUS = { help: ['help-menu', 'help-btn'], profile: ['profile-menu', 'profile-btn'], bell: ['bell-menu', 'bell-btn'],
-  file: ['file-menu', 'file-btn'], srecv: ['srecv-menu', 'srecv-btn'] };
+const TOP_MENUS = { profile: ['profile-menu', 'profile-btn'], bell: ['bell-menu', 'bell-btn'] };
 function sendReceiveAll(){ (S.accounts||[]).forEach(a=>syncNow(a.id)); }
 let _tbClose = null;
 function closeTopMenus() {
@@ -192,9 +174,6 @@ function closeTopMenus() {
     if (m) m.style.display = 'none';
     document.getElementById(TOP_MENUS[k][1])?.setAttribute('aria-expanded', 'false');
   });
-  const v = document.getElementById('view-dropdown-menu');
-  if (v) { if (v.style.display !== 'none') anyOpen = true; v.style.display = 'none'; }
-  document.getElementById('view-dropdown-btn')?.setAttribute('aria-expanded', 'false');
   if (_tbClose) { document.removeEventListener('click', _tbClose); _tbClose = null; }
   return anyOpen;
 }
@@ -202,18 +181,6 @@ function armOutsideClose() {
   if (_tbClose) document.removeEventListener('click', _tbClose);
   _tbClose = () => closeTopMenus();
   setTimeout(() => document.addEventListener('click', _tbClose), 0);
-}
-function toggleViewDropdown(e) {
-  e.stopPropagation();
-  const menu = document.getElementById('view-dropdown-menu');
-  if (!menu) return;
-  const isOpen = menu.style.display !== 'none';
-  closeTopMenus();
-  if (!isOpen) {
-    menu.style.display = 'block';
-    document.getElementById('view-dropdown-btn').setAttribute('aria-expanded', 'true');
-    armOutsideClose();
-  }
 }
 function topMenuOpen(kind) {
   const [mid, bid] = TOP_MENUS[kind];
@@ -2561,11 +2528,62 @@ const RIBBON = {
 };
 function rbSvg(ic, size){ return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor"><path d="${RB_IC[ic]}"/></svg>`; }
 function rbBtn(it, big){
-  return `<button class="rb-btn${big?' big':''}"${it.k?` data-rb="${it.k}"`:''} onclick="${it.fn}" title="${it.l}">${rbSvg(it.ic, big?24:16)}${it.nl?'':`<span>${it.l}</span>`}</button>`;
+  return `<button class="rb-btn${big?' big':''}${it.on?' on':''}"${it.k?` data-rb="${it.k}"`:''} onclick="${it.fn}" title="${it.t||it.l}">${rbSvg(it.ic, big?24:16)}${it.nl?'':`<span>${it.l}</span>`}</button>`;
 }
+// Ribbon tabs (Mailcraft: File opens Backstage; the rest swap the ribbon's content).
+let _ribbonTab = 'home';
+function setRibbonTab(tab){
+  _ribbonTab = tab;
+  document.querySelectorAll('.tb-tab[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  renderRibbon();
+}
+function ribbonTogglePref(key, a, b){ setViewPref(key, uiPrefsGet(key, a) === a ? b : a); renderRibbon(); }
+function ribbonFolderAct(kind){
+  const fid = S.currentFolder;
+  if (!fid) { toast('Select a folder first', 'error'); return; }
+  if (kind === 'sync') syncFolderNow(fid);
+  else if (kind === 'read') markFolderAllRead(fid);
+  else if (kind === 'empty') confirmEmptyFolder(fid);
+  else if (kind === 'zip') exportFolder(fid, 'zip');
+  else if (kind === 'mbox') exportFolder(fid, 'mbox');
+}
+function ribbonNewFolder(){
+  const cur = S.folders.find(f => String(f.id) === String(S.currentFolder));
+  const aid = cur ? cur.account_id : (S.accounts[0] || {}).id;
+  if (!aid) { toast('No account', 'error'); return; }
+  createFolderPrompt(aid);
+}
+const RIBBON_TABS = {
+  send: () => [
+    { cap:'Send & Receive', rows:[ [ {ic:'sync', l:'Send / Receive All', big:1, fn:'sendReceiveAll()'} ] ] },
+    { cap:'Accounts', rows:[ [ {ic:'contact', l:'Add Account', big:1, fn:'openAddAccountModal()'}, {ic:'gear', l:'Account Settings', big:1, fn:'openSettings()'} ] ] },
+  ],
+  folder: () => [
+    { cap:'New', rows:[ [ {ic:'plus', l:'New Folder', big:1, fn:'ribbonNewFolder()'} ] ] },
+    { cap:'Actions', rows:[ [ {ic:'sync', l:'Sync Folder', fn:"ribbonFolderAct('sync')"}, {ic:'mail', l:'Mark All as Read', fn:"ribbonFolderAct('read')"} ] ] },
+    { cap:'Clean Up', rows:[ [ {ic:'trash', l:'Empty Folder', fn:"ribbonFolderAct('empty')"} ] ] },
+    { cap:'Export', rows:[ [ {ic:'save', l:'Export .zip', fn:"ribbonFolderAct('zip')"}, {ic:'import', l:'Export .mbox', fn:"ribbonFolderAct('mbox')"} ] ] },
+  ],
+  view: () => {
+    const conv = uiPrefsGet('conversations', 'on') === 'on';
+    const dens = uiPrefsGet('density', 'compact');
+    const pane = uiPrefsGet('readingPane', 'right');
+    const sb = uiPrefsGet('sidebarMode', 'expanded');
+    return [
+      { cap:'Layout', rows:[ [
+        {ic:'folder', l:'Folder Pane', on: sb !== 'collapsed', t:'Show or hide the folder pane (currently ' + sb + ')', fn:'toggleSidebarCollapse()'},
+        {ic:'day', l:'Reading Pane', on: pane === 'right', t:'Move the reading pane (currently ' + pane + ')', fn:"ribbonTogglePref('readingPane','right','bottom')"},
+        {ic:'month', l:'Density', on: dens === 'compact', t:'Row density (currently ' + dens + ')', fn:"ribbonTogglePref('density','compact','comfortable')"},
+      ] ] },
+      { cap:'Messages', rows:[ [ {ic:'reply', l:'Conversations', on: conv, t:'Group messages into conversations (currently ' + (conv ? 'on' : 'off') + ')', fn:"ribbonTogglePref('conversations','on','off')"} ] ] },
+      { cap:'Window', rows:[ [ {ic:'clock', l:'Theme', t:'Switch light / dark', fn:'toggleTheme()'} ] ] },
+    ];
+  },
+};
 function renderRibbon(view){
   const el=document.getElementById('ribbon'); if(!el) return;
-  const groups=RIBBON[view]||RIBBON.mail;
+  const g=_ribbonTab==='home'?(RIBBON[view||_currentView]||RIBBON.mail):(RIBBON_TABS[_ribbonTab]||null);
+  const groups=typeof g==='function'?g():(g||[]);
   el.classList.toggle('is-classic', _ribbonMode==='classic');
   el.classList.toggle('is-simplified', _ribbonMode!=='classic');
   let html;
@@ -2593,9 +2611,6 @@ function syncRibbonMode(){
   const c=document.getElementById('rbm-classic'), s=document.getElementById('rbm-simplified');
   if(c) c.textContent=(_ribbonMode==='classic'?'✓  ':'     ')+'Classic Ribbon';
   if(s) s.textContent=(_ribbonMode==='simplified'?'✓  ':'     ')+'Simplified Ribbon';
-  const vc=document.getElementById('vopt-ribbon-classic'), vs=document.getElementById('vopt-ribbon-simplified');
-  if(vc) vc.textContent=(_ribbonMode==='classic'?'✓ ':'○ ')+'Classic Ribbon';
-  if(vs) vs.textContent=(_ribbonMode==='simplified'?'✓ ':'○ ')+'Simplified Ribbon';
 }
 document.addEventListener('click',e=>{ const m=document.getElementById('rb-mode-menu'); if(m&&m.style.display==='block'&&!e.target.closest('.rb-mode-wrap')) m.style.display='none'; });
 

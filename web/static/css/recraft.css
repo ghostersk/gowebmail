@@ -139,7 +139,15 @@ svg{display:block}
   flex:0 0 var(--topbar-h);height:var(--topbar-h);display:flex;align-items:center;
   gap:8px;padding:0 10px;background:var(--window);border-bottom:1px solid transparent;
 }
-.wordmark{font-size:14px;font-weight:600;color:var(--text);letter-spacing:.2px;flex:0 0 auto;padding:0 2px;user-select:none}
+/* Ribbon tabs in the topbar (Mailcraft: File / Home / Send / Receive / Folder / View) */
+.tb-tabs{display:flex;align-items:stretch;gap:2px;flex:0 0 auto;height:100%;margin-right:4px}
+.tb-tab{
+  display:inline-flex;align-items:center;padding:0 10px;font-size:12.5px;
+  color:var(--text-dim);background:transparent;border:none;border-bottom:2px solid transparent;
+  cursor:pointer;white-space:nowrap;font-family:inherit;
+}
+.tb-tab:hover{background:var(--hover);color:var(--text)}
+.tb-tab.on{color:var(--accent-text);border-bottom-color:var(--accent);font-weight:600}
 .tb-icon,.icon-btn,.tb-btn{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
   height:30px;min-width:30px;padding:0 7px;border-radius:var(--radius-control);
@@ -206,19 +214,6 @@ svg{display:block}
 }
 .ribbon-caret:hover{background:var(--hover)}
 .ribbon-overflow{align-self:center;min-width:30px;font-size:16px;color:var(--text-dim)}
-/* Menu bar (File / Home / Send-Receive / Folder / View / Help) */
-.menubar{
-  flex:0 0 30px;height:30px;display:flex;align-items:stretch;gap:1px;padding:0 6px;
-  background:var(--window);border-bottom:1px solid var(--border-faint);
-}
-.mb-btn{
-  display:inline-flex;align-items:center;padding:0 10px;font-size:12.5px;
-  color:var(--text-dim);background:transparent;border-bottom:2px solid transparent;white-space:nowrap;
-}
-.mb-btn:hover{background:var(--hover);color:var(--text)}
-.mb-btn.on{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
-.mb-static{cursor:default}
-.mb-static:hover{background:transparent;color:var(--text-dim)}
 
 /* ---- Body --------------------------------------------------------------- */
 .app-body{flex:1 1 auto;display:flex;min-height:0;min-width:0;overflow:hidden}
@@ -923,7 +918,6 @@ input::placeholder,textarea::placeholder{color:var(--text-disabled)}
 @media (max-width:860px){
   .topbar{display:none}
   .ribbon{display:none}
-  .menubar{display:none}
   .rail{display:none}
   .statusbar{display:none}
   .mob-topbar{
@@ -968,6 +962,8 @@ input::placeholder,textarea::placeholder{color:var(--text-disabled)}
 }
 .rb-btn svg{fill:currentColor;color:var(--icon);flex:none}
 .rb-btn:hover{background:var(--hover)}
+.rb-btn.on{background:var(--accent-soft);color:var(--accent-text)}
+.rb-btn.on svg{color:var(--accent-text)}
 .rb-btn[disabled]{opacity:.45;pointer-events:none}
 .rb-btn.big{flex-direction:column;gap:3px;padding:5px 10px;font-size:11.5px}
 .rb-cap{font-size:10.5px;color:var(--text-dim);margin-top:2px;text-align:center;white-space:nowrap}
@@ -1014,14 +1010,6 @@ input::placeholder,textarea::placeholder{color:var(--text-disabled)}
 /* Rail: modules that do not exist yet stay dim, as in Mailcraft */
 .rail-pending{opacity:.45;cursor:default}
 .rail-pending:hover{background:none}
-
-/* Menubar app glyph */
-.mb-glyph{
-  display:flex;align-items:center;justify-content:center;width:34px;height:100%;background:none;border:0;
-  color:var(--accent);cursor:pointer;border-radius:6px;flex:0 0 auto;
-}
-.mb-glyph svg{width:18px;height:18px;fill:currentColor}
-.mb-glyph:hover{background:var(--hover)}
 
 /* Calendar sidebar: three months stacked */
 .cal-mini-month{margin-bottom:12px}
