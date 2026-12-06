@@ -183,15 +183,11 @@ func (h *APIHandler) PasskeyRegisterBegin(w http.ResponseWriter, r *http.Request
 
 func (h *APIHandler) PasskeyRegisterFinish(w http.ResponseWriter, r *http.Request) {
 	uid := middleware.GetUserID(r)
-	var req struct {
-		Token string `json:"token"`
-		Name  string `json:"name"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Token == "" {
-		h.writeError(w, http.StatusBadRequest, "invalid request")
-		return
-	}
-	session, ok := pkTake(req.Token)
+	// The request body IS the browser's credential-creation response; the
+	// ceremony token and name travel in the query string.
+	token := r.URL.Query().Get("token")
+	name := r.URL.Query().Get("name")
+	session, ok := pkTake(token)
 	if !ok {
 		h.writeError(w, http.StatusBadRequest, "ceremony expired or unknown")
 		return
@@ -211,7 +207,7 @@ func (h *APIHandler) PasskeyRegisterFinish(w http.ResponseWriter, r *http.Reques
 		h.writeError(w, http.StatusBadRequest, "registration failed")
 		return
 	}
-	name := strings.TrimSpace(req.Name)
+	name = strings.TrimSpace(name)
 	if name == "" {
 		name = "Passkey"
 	}
@@ -253,14 +249,8 @@ func (h *AuthHandler) PasskeyLoginBegin(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *AuthHandler) PasskeyLoginFinish(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Token string `json:"token"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Token == "" {
-		writeJSONError(w, http.StatusBadRequest, "invalid request")
-		return
-	}
-	session, ok := pkTake(req.Token)
+	// Body = raw browser assertion response; token in the query string.
+	session, ok := pkTake(r.URL.Query().Get("token"))
 	if !ok {
 		writeJSONError(w, http.StatusBadRequest, "ceremony expired or unknown")
 		return

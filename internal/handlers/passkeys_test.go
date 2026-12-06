@@ -44,7 +44,7 @@ func TestPasskeyEndpoints(t *testing.T) {
 
 	// Finish with an expired/unknown token → 400, never 500.
 	rec = httptest.NewRecorder()
-	h.PasskeyRegisterFinish(rec, authedRequest(t, "POST", "/api/passkeys/register/finish", uid, nil, map[string]string{"token": "nope", "name": "x"}))
+	h.PasskeyRegisterFinish(rec, authedRequest(t, "POST", "/api/passkeys/register/finish?token=nope&name=x", uid, nil, nil))
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("register finish bad token = %d", rec.Code)
 	}
@@ -56,7 +56,7 @@ func TestPasskeyEndpoints(t *testing.T) {
 		t.Fatalf("login begin = %d %s", rec.Code, rec.Body.String())
 	}
 	rec = httptest.NewRecorder()
-	ah.PasskeyLoginFinish(rec, httptest.NewRequest("POST", "/auth/passkey/login/finish", nil))
+	ah.PasskeyLoginFinish(rec, httptest.NewRequest("POST", "/auth/passkey/login/finish?token=nope", nil))
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("login finish bad token = %d", rec.Code)
 	}

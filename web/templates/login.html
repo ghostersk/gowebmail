@@ -15,6 +15,7 @@
     <div class="field"><label for="login-password">Password</label><input id="login-password" type="password" name="password" placeholder="••••••••" required autocomplete="current-password"></div>
     <button class="btn-primary" type="submit" style="width:100%;padding:13px;font-size:15px;margin-top:8px">Sign In</button>
   </form>
+  <button class="btn-secondary" type="button" id="passkey-login-btn" onclick="passkeyLogin(this)" style="width:100%;padding:11px;margin-top:12px">Sign in with a passkey</button>
 </div>
 {{end}}
 {{define "scripts"}}
@@ -22,5 +23,31 @@
 const msgs={invalid_credentials:'Invalid username or password.',missing_fields:'Please fill in all fields.',location_not_authorized:'Access from your current location is not permitted for this account.'};
 const k=new URLSearchParams(location.search).get('error');
 if(k){const b=document.getElementById('err');b.textContent=msgs[k]||'An error occurred.';b.style.display='block';}
+const b64d=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const r=atob(s);const a=new Uint8Array(r.length);for(let i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a;};
+const b64e=b=>{const a=new Uint8Array(b);let s='';for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+async function passkeyLogin(btn){
+  btn.disabled=true;btn.textContent='Waiting for passkey…';
+  try{
+    const b=await fetch('/auth/passkey/login/begin',{method:'POST'});
+    const j=await b.json().catch(()=>null);
+    if(!b.ok||!j)throw new Error((j&&j.error)||'could not start passkey login');
+    const opts=j.publicKey||{};
+    if(opts.challenge)opts.challenge=b64d(opts.challenge);
+    (opts.allowCredentials||[]).forEach(c=>{c.id=b64d(c.id);});
+    const cred=await navigator.credentials.get({publicKey:opts});
+    if(!cred)throw new Error('cancelled');
+    const f=await fetch('/auth/passkey/login/finish?token='+encodeURIComponent(j.token),{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({id:cred.id,rawId:b64e(cred.getRawId?cred.getRawId():cred.id),type:cred.type,
+        response:{authenticatorData:b64e(cred.response.authenticatorData),clientDataJSON:b64e(cred.response.clientDataJSON),signature:b64e(cred.response.signature),userHandle:cred.response.userHandle?b64e(cred.response.userHandle):undefined},
+        clientExtensionResults:cred.getClientExtensionResults?cred.getClientExtensionResults():{}})});
+    if(!f.ok){const e=await f.json().catch(()=>({}));throw new Error(e.error||'passkey login failed');}
+    location.href='/';
+  }catch(err){
+    const el=document.getElementById('err');
+    el.textContent='Passkey sign-in failed: '+(err&&err.message?err.message:err);
+    el.style.display='block';
+  }finally{btn.disabled=false;btn.textContent='Sign in with a passkey';}
+}
 </script>
 {{end}}

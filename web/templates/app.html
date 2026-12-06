@@ -671,6 +671,8 @@
         <button data-tab="rules" role="tab" aria-selected="false" onclick="showSettingsTab('rules')"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>Rules</button>
         <button data-tab="signatures" role="tab" aria-selected="false" onclick="showSettingsTab('signatures')"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>Signatures</button>
         <button data-tab="about" role="tab" aria-selected="false" onclick="showSettingsTab('about')"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>About</button>
+        <button data-tab="security" role="tab" aria-selected="false" onclick="showSettingsTab('security')"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>Security</button>
+        <button data-tab="users" id="nav-users" role="tab" aria-selected="false" style="display:none" onclick="showSettingsTab('users')"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Users</button>
       </div>
     </aside>
     <div class="backstage-content">
@@ -1011,12 +1013,57 @@
         </div>
       </div>
 
+      <div class="settings-panel" data-tab="security" role="tabpanel">
+        <div class="settings-group">
+          <div class="settings-group-title">Two-factor authentication (TOTP)</div>
+          <div id="sec-totp-state" style="font-size:13px;color:var(--text2);margin-bottom:10px">Loading…</div>
+          <div id="sec-totp-setup" style="display:none">
+            <img id="sec-totp-qr" alt="TOTP QR code" width="220" height="220" style="border-radius:8px;background:#fff;padding:8px">
+            <div class="modal-field" style="margin-top:10px"><label>Secret (manual entry)</label>
+              <input type="text" id="sec-totp-secret" readonly style="font-family:monospace">
+            </div>
+            <div class="modal-field" style="margin-top:8px"><label>Code from your authenticator app</label>
+              <input type="text" id="sec-totp-code" inputmode="numeric" autocomplete="one-time-code">
+            </div>
+            <div style="display:flex;gap:8px;margin-top:10px">
+              <button class="btn-primary" onclick="secTotpConfirm()">Verify &amp; enable</button>
+              <button class="btn-secondary" onclick="secTotpCancel()">Cancel</button>
+            </div>
+          </div>
+          <div id="sec-totp-actions" style="display:flex;gap:8px"></div>
+        </div>
+        <div class="settings-group">
+          <div class="settings-group-title">Passkeys (WebAuthn)</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Sign in with your device, security key or password manager instead of a password. Optional.</div>
+          <div id="sec-passkey-list"></div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+            <input type="text" id="sec-passkey-name" placeholder="Passkey name (e.g. laptop, YubiKey)" style="flex:1;min-width:160px">
+            <button class="btn-primary" onclick="secPasskeyAdd()">Add passkey</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-panel" data-tab="users" role="tabpanel">
+        <div class="settings-group">
+          <div class="settings-group-title">Add user</div>
+          <div class="modal-field"><label>Username</label><input type="text" id="usr-new-username"></div>
+          <div class="modal-field"><label>Email</label><input type="email" id="usr-new-email"></div>
+          <div class="modal-field"><label>Password (min 8 characters)</label><input type="password" id="usr-new-password"></div>
+          <div class="modal-field"><label>Role</label>
+            <select id="usr-new-role"><option value="user">user</option><option value="admin">admin</option></select>
+          </div>
+          <button class="btn-primary" style="margin-top:10px" onclick="usrCreate()">Create user</button>
+        </div>
+        <div class="settings-group">
+          <div class="settings-group-title">Accounts</div>
+          <div id="usr-table"></div>
+        </div>
+      </div>
+
       </div>
     </div>
   </div>
 </div>
-
-<!-- Command palette (Mailcraft: "Search commands" at the menubar's right end) -->
 <div class="backstage-overlay" id="cmd-palette" onclick="if(event.target===this)closeCommandPalette()">
   <div class="cmd-palette-box">
     <input id="cmd-palette-input" type="text" placeholder="Type a command…" oninput="renderCommandPalette()" onkeydown="cmdPaletteKey(event)">
@@ -1092,4 +1139,5 @@
 <script src="/static/js/app.js?v=108"></script>
 <script src="/static/js/contacts_calendar.js?v=88"></script>
 <script src="/static/js/notes.js?v=1"></script>
+<script src="/static/js/security.js?v=1"></script>
 {{end}}

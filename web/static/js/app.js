@@ -3385,6 +3385,10 @@ function initComposeDragResize() {
 async function openSettings() {
   openModal('settings-modal');
   showSettingsTab('info');
+  // The Users tab only exists for administrators.
+  fetch('/api/me').then(r => r.json()).then(m => {
+    document.getElementById('nav-users').style.display = m?.role === 'admin' ? '' : 'none';
+  }).catch(() => {});
   loadSyncInterval();
   loadRemoteImagePolicy();
   loadRemoteWhitelist();
@@ -3410,9 +3414,12 @@ function showSettingsTab(tab) {
     b.setAttribute('aria-selected', String(active));
   });
   document.querySelectorAll('.settings-panel').forEach(p => p.classList.toggle('active', p.dataset.tab === tab));
-  const titles = { info:'Info', options:'Options', rules:'Rules', signatures:'Signatures', about:'About' };
+  const titles = { info:'Info', options:'Options', rules:'Rules', signatures:'Signatures', about:'About', security:'Security', users:'Users' };
   const t = document.getElementById('settings-modal-title');
   if (t) t.textContent = titles[tab] || 'Settings';
+  // Security and Users reflect live server state — reload on every visit.
+  if (tab === 'security') loadSecurityPage();
+  if (tab === 'users') loadUsersPage();
   if (_settingsTabsLoaded[tab]) return;
   _settingsTabsLoaded[tab] = true;
   if (tab === 'info') { renderAccountsSettingsList(); }
