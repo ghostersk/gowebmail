@@ -355,24 +355,24 @@ function renderAccountsSettingsList() {
   }
   el.innerHTML = S.accounts.map(a => {
     const hasWarning = a.last_error || a.token_expired;
-    const warningTitle = a.token_expired ? 'OAuth token expired — click Manage to reconnect' : (a.last_error ? '⚠ '+a.last_error : '');
+    const warningTitle = a.token_expired ? 'OAuth token expired — click Settings to reconnect' : (a.last_error ? '⚠ '+a.last_error : '');
+    const nm = (a.display_name || a.email_address || '?');
+    const initials = nm.split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase() || '?';
     return `
-    <div class="acct-row" title="${esc(a.email_address)}${hasWarning?' — '+warningTitle:''}">
-      <span class="account-dot" style="background:${a.color};flex-shrink:0"></span>
-      <div style="flex:1;min-width:0">
-        <div style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.display_name||a.email_address)}</div>
-        <div style="font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.email_address)}</div>
+    <div class="acct-card" title="${esc(a.email_address)}${hasWarning?' — '+warningTitle:''}">
+      <span class="acct-avatar" style="background:${a.color}">${esc(initials)}</span>
+      <div class="acct-card-main">
+        <div class="acct-card-name">${esc(nm)} &lt;${esc(a.email_address)}&gt;</div>
+        <div class="acct-card-detail">${esc(a.email_address)}${
+          a.token_expired?' · <span style="color:var(--danger)">token expired</span>':
+          a.last_error?` · <span style="color:var(--danger)">${esc(a.last_error)}</span>`:''}</div>
       </div>
-      ${a.token_expired?'<span style="color:var(--danger);font-size:11px" title="OAuth token expired">🔑</span>':
-        a.last_error?'<span style="color:var(--danger);font-size:11px" title="'+esc(a.last_error)+'">⚠</span>':''}
-      <div style="display:flex;gap:4px;flex-shrink:0">
+      <div class="acct-card-actions">
         <button class="icon-btn" title="Sync now" onclick="syncNow(${a.id},event)">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>
         </button>
-        <button class="btn-secondary" style="font-size:11px;padding:3px 10px" onclick="openEditAccount(${a.id})">Manage</button>
-        <button class="icon-btn" title="Remove" onclick="deleteAccount(${a.id})" style="color:var(--danger)">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
-        </button>
+        <button class="btn-secondary" style="font-size:12px;padding:5px 12px" onclick="openEditAccount(${a.id})">Settings</button>
+        <button class="btn-secondary" style="font-size:12px;padding:5px 12px;color:var(--danger)" onclick="deleteAccount(${a.id})">Remove</button>
       </div>
     </div>`;
   }).join('');

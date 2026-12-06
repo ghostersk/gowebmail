@@ -1065,3 +1065,10 @@ input::placeholder,textarea::placeholder{color:var(--text-disabled)}
   color:var(--text);font-family:var(--font);font-size:13px;outline:none;box-sizing:border-box;
 }
 #cmd-palette-list{max-height:320px;overflow-y:auto;margin-top:6px}
+/* Info page: account cards like Mailcraft's (avatar, name, Settings / Remove) */
+.acct-card{display:flex;align-items:center;gap:12px;border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin:8px 0;background:var(--surface)}
+.acct-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12.5px;font-weight:600;flex:none}
+.acct-card-main{flex:1;min-width:0}
+.acct-card-name{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.acct-card-detail{font-size:12px;color:var(--text-dim);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct-card-actions{display:flex;gap:6px;align-items:center;flex:none}
