@@ -86,27 +86,56 @@ async function loadContacts() {
 
 function renderContacts(list) {
   const el = document.getElementById('contacts-list');
+  const cnt = document.getElementById('people-count');
+  if (cnt) cnt.textContent = list ? list.length : 0;
   if (!el) return;
   if (!list || list.length === 0) {
-    el.innerHTML = `<div style="text-align:center;padding:60px 20px;color:var(--muted)">
-      <svg viewBox="0 0 24 24" width="48" height="48" fill="currentColor" style="opacity:.25;margin-bottom:12px;display:block;margin:0 auto 12px"><path d="M20 0H4v2h16V0zM0 4v18h24V4H0zm22 16H2V6h20v14zM12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-6 6c0-2.21 2.69-4 6-4s6 1.79 6 4H6z"/></svg>
-      <p>No contacts yet. Click "+ New Contact" to add one.</p>
-    </div>`;
+    el.innerHTML = '<div style="text-align:center;padding:40px 16px;color:var(--muted);font-size:12.5px">No contacts yet.</div>';
     return;
   }
-  el.innerHTML = list.map(c => {
-    const initials = (c.display_name || c.email || '?').split(' ').map(w => w[0]).join('').substring(0,2).toUpperCase();
-    const color = c.avatar_color || '#6b7280';
-    const meta = [c.email, c.company].filter(Boolean).join(' · ');
-    return `<div class="contact-card" onclick="openContactForm(${c.id})">
-      <div class="contact-avatar" style="background:${esc(color)}">${esc(initials)}</div>
-      <div class="contact-info">
-        <div class="contact-name">${esc(c.display_name || c.email)}</div>
-        <div class="contact-meta">${esc(meta)}</div>
-      </div>
-      <button class="btn-secondary" style="font-size:11px;padding:4px 8px" onclick="event.stopPropagation();composeToContact('${esc(c.email)}')">Mail</button>
-    </div>`;
-  }).join('');
+  // Mailcraft: alphabetical sections down the list pane
+  const sorted = [...list].sort((a, b) =>
+    (a.display_name || a.email || '').localeCompare(b.display_name || b.email || ''));
+  let html = '', letter = '';
+  for (const c of sorted) {
+    const L = ((c.display_name || c.email || '?')[0] || '?').toUpperCase();
+    if (L !== letter) { letter = L; html += `<div class="people-sect">${esc(L)}</div>`; }
+    html += peopleRowHtml(c);
+  }
+  el.innerHTML = html;
+}
+
+function peopleRowHtml(c) {
+  const initials = (c.display_name || c.email || '?').split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+  const meta = [c.company, c.email].filter(Boolean).join(' · ');
+  return `<div class="people-row" onclick="showContactDetail(${c.id})">
+    <span class="people-avatar" style="background:${esc(c.avatar_color || '#6b7280')}">${esc(initials)}</span>
+    <span class="people-row-main">
+      <span class="people-row-name">${esc(c.display_name || c.email)}</span>
+      <span class="people-row-sub">${esc(meta)}</span>
+    </span>
+  </div>`;
+}
+
+function showContactDetail(id) {
+  const c = (_contacts || []).find(x => x.id === id);
+  const el = document.getElementById('contacts-detail');
+  if (!c || !el) return;
+  const initials = (c.display_name || c.email || '?').split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+  el.innerHTML = `<div class="people-detail-card">
+    <span class="people-avatar lg" style="background:${esc(c.avatar_color || '#6b7280')}">${esc(initials)}</span>
+    <h3>${esc(c.display_name || c.email)}</h3>
+    <div class="people-detail-rows">
+      ${c.email ? `<div><span>Email</span><a href="mailto:${esc(c.email)}" style="color:var(--accent)">${esc(c.email)}</a></div>` : ''}
+      ${c.company ? `<div><span>Company</span><b>${esc(c.company)}</b></div>` : ''}
+      ${c.phone ? `<div><span>Phone</span><b>${esc(c.phone)}</b></div>` : ''}
+      ${c.notes ? `<div><span>Notes</span><b>${esc(c.notes)}</b></div>` : ''}
+    </div>
+    <div class="people-detail-actions">
+      <button class="btn-secondary" onclick="composeToContact('${esc(c.email)}')">Mail</button>
+      <button class="btn-secondary" onclick="openContactForm(${c.id})">Edit</button>
+    </div>
+  </div>`;
 }
 
 function filterContacts(q) {
