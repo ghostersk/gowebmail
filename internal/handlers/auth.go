@@ -12,15 +12,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ghostersk/gowebmail/internal/logger"
 	"github.com/ghostersk/gowebmail/config"
 	goauth "github.com/ghostersk/gowebmail/internal/auth"
 	"github.com/ghostersk/gowebmail/internal/crypto"
 	"github.com/ghostersk/gowebmail/internal/db"
+	"github.com/ghostersk/gowebmail/internal/logger"
 	"github.com/ghostersk/gowebmail/internal/mfa"
 	"github.com/ghostersk/gowebmail/internal/middleware"
 	"github.com/ghostersk/gowebmail/internal/models"
 	"github.com/ghostersk/gowebmail/internal/pgp"
+	"github.com/skip2/go-qrcode"
 
 	"golang.org/x/oauth2"
 )
@@ -165,15 +166,39 @@ func (h *AuthHandler) MFASetupBegin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	qr := mfa.QRCodeURL("GoWebMail", user.Email, secret)
 	otpURL := mfa.OTPAuthURL("GoWebMail", user.Email, secret)
 
+	// The QR image is rendered server-side at /api/mfa/qr.png from the stored
+	// secret — the otpauth URL never goes to a third-party service.
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{
-		"qr_url":  qr,
 		"otp_url": otpURL,
 		"secret":  secret,
 	})
+}
+
+// MFAQR renders the session user's pending (or enabled) TOTP secret as a PNG.
+func (h *AuthHandler) MFAQR(w http.ResponseWriter, r *http.Request) {
+	user, err := h.db.GetUserByID(middleware.GetUserID(r))
+	if err != nil || user == nil {
+		writeJSONError(w, http.StatusUnauthorized, "not authenticated")
+		return
+	}
+	secret := user.MFAPending
+	if secret == "" {
+		secret = user.MFASecret
+	}
+	if secret == "" {
+		writeJSONError(w, http.StatusNotFound, "no secret to encode")
+		return
+	}
+	png, err := qrcode.Encode(mfa.OTPAuthURL("GoWebMail", user.Email, secret), qrcode.Medium, 220)
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "failed to render QR")
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	w.Write(png)
 }
 
 func (h *AuthHandler) MFASetupConfirm(w http.ResponseWriter, r *http.Request) {
@@ -535,7 +560,7 @@ func (h *AuthHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		Field    string `json:"field"`    // "email" | "username"
+		Field    string `json:"field"` // "email" | "username"
 		Value    string `json:"value"`
 		Password string `json:"password"` // current password required for confirmation
 	}

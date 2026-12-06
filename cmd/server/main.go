@@ -216,6 +216,7 @@ func main() {
 	api.HandleFunc("/profile", h.Auth.UpdateProfile).Methods("PUT")
 	api.HandleFunc("/change-password", h.Auth.ChangePassword).Methods("POST")
 	api.HandleFunc("/mfa/setup", h.Auth.MFASetupBegin).Methods("POST")
+	api.HandleFunc("/mfa/qr.png", h.Auth.MFAQR).Methods("GET")
 	api.HandleFunc("/mfa/confirm", h.Auth.MFASetupConfirm).Methods("POST")
 	api.HandleFunc("/mfa/disable", h.Auth.MFADisable).Methods("POST")
 	api.HandleFunc("/ip-rules", h.Auth.GetUserIPRule).Methods("GET")

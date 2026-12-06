@@ -47,16 +47,6 @@ func OTPAuthURL(issuer, accountName, secret string) string {
 	return fmt.Sprintf("otpauth://totp/%s?%s", label, v.Encode())
 }
 
-// QRCodeURL returns a Google Charts URL that renders the otpauth URI as a QR code.
-// In production you'd generate this server-side; this is convenient for self-hosted use.
-func QRCodeURL(issuer, accountName, secret string) string {
-	otpURL := OTPAuthURL(issuer, accountName, secret)
-	return fmt.Sprintf(
-		"https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=%s",
-		url.QueryEscape(otpURL),
-	)
-}
-
 // Validate checks whether code is a valid TOTP code for secret at the current time.
 // It accepts codes from [now-window*period, now+window*period] to handle clock skew.
 // Handles both padded and unpadded base32 secrets.
