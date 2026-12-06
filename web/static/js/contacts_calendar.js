@@ -17,9 +17,8 @@ function _setView(view) {
   ['rail-mail', 'rail-cal', 'rail-people'].forEach(id => {
     document.getElementById(id)?.classList.toggle('on', id === railFor);
   });
-  // Home ribbon is mail-only (Outlook shows it in the mail view)
-  const ribbon = document.getElementById('ribbon');
-  if (ribbon) ribbon.style.display = (view === 'mail') ? '' : 'none';
+  // The ribbon belongs to the module in view (Mailcraft redraws it per module)
+  renderRibbon(view);
   // Show/hide panels — mail-view wraps the message list + reading pane together
   // so they hide/show as one unit rather than two separately-toggled panels.
   const mailView = document.getElementById('mail-view');
@@ -40,7 +39,6 @@ function _setView(view) {
 function showMail() {
   _setView('mail');
   document.getElementById('nav-unified')?.classList.add('active');
-  if (typeof layoutRibbonOverflow === 'function') layoutRibbonOverflow();
 }
 
 function showContacts() {
@@ -433,25 +431,34 @@ function calRenderMini() {
   const today = new Date(); today.setHours(0,0,0,0);
   const pad = n => String(n).padStart(2,'0');
   const curKey = `${y}-${pad(m+1)}-${pad(CAL.cursor.getDate())}`;
-  const firstDow = (new Date(y, m, 1).getDay() + 6) % 7; // Monday-based offset
-  const d0 = new Date(y, m, 1 - firstDow);
-  let cells = '';
-  for (let i=0;i<42;i++) {
-    const d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()+i);
-    const ds = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-    const cls = 'cal-mini-day' + (d.getMonth()!==m?' other':'') + (d.getTime()===today.getTime()?' today':'') + (ds===curKey?' sel':'');
-    cells += `<div class="${cls}" data-date="${ds}" onclick="calMiniPick('${ds}')">${d.getDate()}</div>`;
+  // Mailcraft stacks three months down the sidebar; ‹ › move the whole stack.
+  let stack = '';
+  for (let mi = 0; mi < 3; mi++) {
+    const my = new Date(y, m + mi, 1);
+    const yy = my.getFullYear(), mm = my.getMonth();
+    const firstDow = (new Date(yy, mm, 1).getDay() + 6) % 7; // Monday-based offset
+    const d0 = new Date(yy, mm, 1 - firstDow);
+    let cells = '';
+    for (let i=0;i<42;i++) {
+      const d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()+i);
+      const ds = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+      const cls = 'cal-mini-day' + (d.getMonth()!==mm?' other':'') + (d.getTime()===today.getTime()?' today':'') + (ds===curKey?' sel':'');
+      cells += `<div class="${cls}" data-date="${ds}" onclick="calMiniPick('${ds}')">${d.getDate()}</div>`;
+    }
+    stack += `
+    <div class="cal-mini-month">
+      <div class="cal-mini-mtitle">${months[mm]} ${yy}</div>
+      <div class="cal-mini-dows">${['M','T','W','T','F','S','S'].map(x=>`<span>${x}</span>`).join('')}</div>
+      <div class="cal-mini-grid">${cells}</div>
+    </div>`;
   }
   el.innerHTML = `
     <div class="cal-mini-head">
-      <span>${months[m]} ${y}</span>
       <span class="cal-mini-nav">
-        <button class="icon-btn" onclick="calMiniNav(-1)" title="Previous month" aria-label="Previous month"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M15.5 16.59L14.09 18 8 12l6.09-6 1.41 1.41L10.83 12z"/></svg></button>
-        <button class="icon-btn" onclick="calMiniNav(1)" title="Next month" aria-label="Next month"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg></button>
+        <button class="icon-btn" onclick="calMiniNav(-1)" title="Previous months" aria-label="Previous months"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M15.5 16.59L14.09 18 8 12l6.09-6 1.41 1.41L10.83 12z"/></svg></button>
+        <button class="icon-btn" onclick="calMiniNav(1)" title="Next months" aria-label="Next months"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg></button>
       </span>
-    </div>
-    <div class="cal-mini-dows">${['M','T','W','T','F','S','S'].map(x=>`<span>${x}</span>`).join('')}</div>
-    <div class="cal-mini-grid">${cells}</div>`;
+    </div>${stack}`;
 }
 function calMiniPick(ds) {
   const [y,m,d] = ds.split('-').map(Number);
@@ -863,3 +870,6 @@ async function revokeCalDAVToken(id) {
 function copyCalDAVUrl(url) {
   navigator.clipboard.writeText(url).then(() => toast('URL copied','success'));
 }
+
+// First paint of the module ribbon (app.js init may run before this file loads).
+renderRibbon(_currentView);

@@ -331,7 +331,6 @@ async function init() {
   initComposeDragResize();
   initPanelResize();
   initSidebarResize();
-  layoutRibbonOverflow();
   loadDock();
   startPoller();
   mobSetView('list'); // initialise mobile view state
@@ -433,13 +432,26 @@ function connectOAuth(p) {
 }
 
 function openAddAccountModal() {
+  openModal('settings-modal');
+  showSettingsTab('info');
+  showAddAccountForm();
+}
+
+// The account form lives on the Info page itself (Mailcraft keeps it in the
+// same page), not in a popup over it.
+function showAddAccountForm() {
   ['imap-email','imap-name','imap-password','imap-host','smtp-host','imap-caldav-url','imap-carddav-url'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
   document.getElementById('imap-port').value='993';
   document.getElementById('smtp-port').value='587';
   document.getElementById('use-jmap').checked=false;
   toggleJMAPFields();
   const r=document.getElementById('test-result'); if(r){r.style.display='none';r.className='test-result';}
-  openModal('add-account-modal');
+  const el=document.getElementById('add-account-inline');
+  if(el){ el.style.display=''; el.scrollIntoView({block:'nearest'}); }
+}
+function hideAddAccountForm() {
+  const el=document.getElementById('add-account-inline');
+  if(el) el.style.display='none';
 }
 
 // Toggles the Add Account modal between IMAP/SMTP fields and a single JMAP
@@ -493,7 +505,7 @@ async function addIMAPAccount() {
   btn.disabled=false;btn.textContent='Connect';
   if (r?.ok){
     toast('Account added — syncing…','success');
-    closeModal('add-account-modal');
+    hideAddAccountForm();
     await loadAccounts();
     pollForNewFolders();
   } else toast(r?.error||'Failed to add account','error');
@@ -2500,45 +2512,91 @@ function resetDetail() {
   updateRibbonState();
 }
 
-// ── Home ribbon ─────────────────────────────────────────────────────────────
-// A1: buttons that don't fit the ribbon's width move into a "⋯" dropdown (no scroll)
-let _rbButtons = null;
-function layoutRibbonOverflow(){
-  const ribbon=document.getElementById('ribbon'), btn=document.getElementById('ribbon-overflow-btn'), menu=document.getElementById('ribbon-overflow-menu');
-  if(!ribbon||!btn||!menu||window.innerWidth<=700||ribbon.style.display==='none') return; // desktop-only, mail view only
-  if(!_rbButtons){
-    _rbButtons=[...ribbon.querySelectorAll('.ribbon-btn,.ribbon-caret')];
-    _rbButtons.forEach(b=>b._home=b.parentElement);
-  }
-  // reset: everything back in its original group
-  _rbButtons.forEach(b=>{ if(b.parentElement!==b._home) b._home.appendChild(b); });
-  const groups=[...ribbon.querySelectorAll(':scope > .ribbon-group')];
-  groups.forEach(g=>g.style.display='');
-  const limit=ribbon.clientWidth-46; // 46px reserved for the ⋯ button
-  for(let i=groups.length-1;i>=1;i--){ // index 0 is the "New" group — never overflow it
-    const g=groups[i];
-    if(g.offsetLeft+g.offsetWidth>limit){
-      [...g.querySelectorAll('.ribbon-btn,.ribbon-caret')].forEach(b=>menu.appendChild(b));
-      g.style.display='none';
-    }
-  }
-  btn.style.display=menu.children.length?'':'none';
-  closeRibbonOverflow();
+// ── Ribbon (Mailcraft: classic grouped rows, or simplified single row) ───────
+// One description of groups and buttons, drawn two ways (View › Layout, or the
+// button at the band's right end): classic stacks rows under named captions,
+// simplified lays the same buttons out on one row.
+let _ribbonMode = localStorage.getItem('gwm.ribbonMode') || 'classic';
+const RB_IC = {
+  mail:'M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z',
+  plus:'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+  trash:'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
+  archive:'M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z',
+  reply:'M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z',
+  forward:'M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z',
+  folder:'M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z',
+  gear:'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
+  flag:'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
+  snooze:'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z',
+  print:'M19 8H5c-1.65 0-3 1.35-3 3v6h2v4h14v-4h2v-6c0-1.65-1.35-3-3-3zm-1 11h-4v-6h4v6zM5 13c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm14-5h-3V6H8v2H5c-1.1 0-2 .9-2 2v1c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-1c0-1.1-.9-2-2-2z',
+  sync:'M12 6v3l4-4-4-4v3c-4.42 0-8 3.58-8 8 0 1.57.46 3.03 1.24 4.26L6.7 14.8c-.45-.83-.7-1.79-.7-2.8 0-3.31 2.69-6 6-6zm6.76 1.74L17.3 9.2c.44.84.7 1.79.7 2.8 0 3.31-2.69 6-6 6v-3l-4 4 4 4v-3c4.42 0 8-3.58 8-8 0-1.57-.46-3.03-1.24-4.26z',
+  cal:'M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V8h16v13z',
+  clock:'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z',
+  day:'M5 5h14v14H5V5zm2 2v10h10V7H7z',
+  week:'M3 5h18v14H3V5zm2 2v10h3V7H5zm5 0v10h3V7h-3zm5 0v10h3V7h-3z',
+  month:'M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z',
+  contact:'M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+  save:'M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z',
+  import:'M5 20h14v-2H5V20zM19 9h-4V3H9v6H5l7 7 7-7z',
+};
+const RIBBON = {
+  mail: [
+    { cap:'New', rows:[ [ {ic:'mail', l:'New Email', big:1, fn:'openCompose()'}, {ic:'plus', l:'New Items', big:1, fn:'toggleComposeDropdown(event)'} ] ] },
+    { cap:'Delete', rows:[ [ {ic:'trash', l:'Delete', k:'delete', fn:"ribbonAct('delete')"}, {ic:'archive', l:'Archive', k:'archive', fn:"ribbonAct('archive')"} ] ] },
+    { cap:'Respond', rows:[ [ {ic:'reply', l:'Reply', k:'reply', fn:"ribbonAct('reply')"}, {ic:'reply', l:'Reply All', k:'replyall', fn:"ribbonAct('replyall')"} ], [ {ic:'forward', l:'Forward', fn:'openForward(S.selectedMessageId)'}, {ic:'forward', l:'Fwd as Attachment', fn:'openForwardAsAttachment(S.selectedMessageId)'} ] ] },
+    { cap:'Move', rows:[ [ {ic:'folder', l:'Move', k:'move', fn:'ribbonMoveMenu(event)'}, {ic:'gear', l:'Rules', fn:"ribbonAct('rules')"} ] ] },
+    { cap:'Tags', rows:[ [ {ic:'flag', l:'Flag', k:'flag', fn:"ribbonAct('flag')"}, {ic:'snooze', l:'Snooze', k:'snooze', fn:"ribbonAct('snooze')"} ], [ {ic:'print', l:'Print', k:'print', fn:"ribbonAct('print')"} ] ] },
+    { cap:'Send / Receive', rows:[ [ {ic:'sync', l:'Send / Receive', big:1, nl:1, fn:'sendReceiveAll()'} ] ] },
+  ],
+  calendar: [
+    { cap:'New', rows:[ [ {ic:'plus', l:'New Event', big:1, fn:'openEventForm()'} ] ] },
+    { cap:'Go To', rows:[ [ {ic:'clock', l:'Today', fn:'calGoToday()'} ] ] },
+    { cap:'Arrange', rows:[ [ {ic:'day', l:'Day', fn:"calSetView('day')"}, {ic:'week', l:'Week', fn:"calSetView('week')"} ], [ {ic:'month', l:'Month', fn:"calSetView('month')"} ] ] },
+    { cap:'Share', rows:[ [ {ic:'save', l:'Save Calendar', fn:"location.href='/api/calendar/export.ics'"}, {ic:'import', l:'Import', fn:"document.getElementById('cal-import-file').click()"}, {ic:'cal', l:'CalDAV', fn:'showCalDAVSettings()'} ] ] },
+  ],
+  contacts: [
+    { cap:'New', rows:[ [ {ic:'contact', l:'New Contact', big:1, fn:'openContactForm()'} ] ] },
+  ],
+};
+function rbSvg(ic, size){ return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor"><path d="${RB_IC[ic]}"/></svg>`; }
+function rbBtn(it, big){
+  return `<button class="rb-btn${big?' big':''}"${it.k?` data-rb="${it.k}"`:''} onclick="${it.fn}" title="${it.l}">${rbSvg(it.ic, big?24:16)}${it.nl?'':`<span>${it.l}</span>`}</button>`;
 }
-function toggleRibbonOverflow(e){
-  e.stopPropagation();
-  const menu=document.getElementById('ribbon-overflow-menu');
-  const wasOpen=menu.style.display==='flex';
-  menu.style.display='flex'; // offsetWidth reads 0 while display:none — show before measuring
-  if(wasOpen) return closeRibbonOverflow();
-  const r=document.getElementById('ribbon-overflow-btn').getBoundingClientRect();
-  menu.style.top=(r.bottom+6)+'px';
-  menu.style.left=Math.max(8,r.right-menu.offsetWidth-8)+'px';
-  document.addEventListener('click',closeRibbonOverflow,{once:true});
+function renderRibbon(view){
+  const el=document.getElementById('ribbon'); if(!el) return;
+  const groups=RIBBON[view]||RIBBON.mail;
+  el.classList.toggle('is-classic', _ribbonMode==='classic');
+  el.classList.toggle('is-simplified', _ribbonMode!=='classic');
+  let html;
+  if(_ribbonMode==='classic'){
+    html='<div class="rb-groups">'+groups.map(g=>
+      `<div class="rb-group"><div class="rb-body">${g.rows.map(r=>`<div class="rb-row">${r.map(it=>rbBtn(it,!!it.big)).join('')}</div>`).join('')}</div><div class="rb-cap">${g.cap}</div></div>`
+    ).join('<div class="rb-sep"></div>')+'</div>';
+  } else {
+    html='<div class="rb-groups simp">'+groups.map(g=>
+      `<div class="rb-sgroup">${g.rows.flat().map(it=>rbBtn(it,false)).join('')}</div>`
+    ).join('<div class="rb-sep"></div>')+'</div>';
+  }
+  html+=`<div class="rb-mode-wrap"><button class="rb-mode" onclick="toggleRibbonModeMenu(event)" title="Ribbon layout" aria-label="Ribbon layout"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg></button>
+      <div class="filter-dropdown-menu" id="rb-mode-menu" style="display:none;right:4px;left:auto;min-width:170px">
+        <div class="filter-opt" id="rbm-classic" onclick="setRibbonMode('classic')">Classic Ribbon</div>
+        <div class="filter-opt" id="rbm-simplified" onclick="setRibbonMode('simplified')">Simplified Ribbon</div>
+      </div></div>`;
+  el.innerHTML=html;
+  syncRibbonMode();
+  updateRibbonState();
 }
-function closeRibbonOverflow(){ const m=document.getElementById('ribbon-overflow-menu'); if(m) m.style.display='none'; }
-let _rbResizeT=null;
-window.addEventListener('resize',()=>{ clearTimeout(_rbResizeT); _rbResizeT=setTimeout(layoutRibbonOverflow,150); });
+function setRibbonMode(m){ _ribbonMode=m; localStorage.setItem('gwm.ribbonMode',m); renderRibbon(typeof _currentView!=='undefined'?_currentView:'mail'); }
+function toggleRibbonModeMenu(e){ e.stopPropagation(); const m=document.getElementById('rb-mode-menu'); if(m) m.style.display=m.style.display==='block'?'none':'block'; }
+function syncRibbonMode(){
+  const c=document.getElementById('rbm-classic'), s=document.getElementById('rbm-simplified');
+  if(c) c.textContent=(_ribbonMode==='classic'?'✓  ':'     ')+'Classic Ribbon';
+  if(s) s.textContent=(_ribbonMode==='simplified'?'✓  ':'     ')+'Simplified Ribbon';
+  const vc=document.getElementById('vopt-ribbon-classic'), vs=document.getElementById('vopt-ribbon-simplified');
+  if(vc) vc.textContent=(_ribbonMode==='classic'?'✓ ':'○ ')+'Classic Ribbon';
+  if(vs) vs.textContent=(_ribbonMode==='simplified'?'✓ ':'○ ')+'Simplified Ribbon';
+}
+document.addEventListener('click',e=>{ const m=document.getElementById('rb-mode-menu'); if(m&&m.style.display==='block'&&!e.target.closest('.rb-mode-wrap')) m.style.display='none'; });
 // Actions act on the multi-selection (SEL.ids) when present, otherwise on the
 // open message (S.selectedMessageId). Move reuses the shared context menu
 // (#ctx-menu), positioned at the click point by showCtxMenu().
@@ -2642,15 +2700,8 @@ function updateRibbonState() {
   if (!ribbon) return;
   const hasMsg = SEL.ids.size || S.selectedMessageId;
   const single = !SEL.ids.size && !!S.selectedMessageId; // reply/replyall/snooze/print need exactly one open message
-  const set = (id, dis) => { const el=ribbon.querySelector('#'+id); if (el) el.disabled = dis; };
-  set('rb-delete', !hasMsg);
-  set('rb-archive', !hasMsg);
-  set('rb-reply', !single);
-  set('rb-replyall', !single);
-  set('rb-move', !hasMsg);
-  set('rb-flag', !hasMsg);
-  set('rb-snooze', !single);
-  set('rb-print', !single);
+  const dis = { delete:!hasMsg, archive:!hasMsg, reply:!single, replyall:!single, move:!hasMsg, flag:!hasMsg, snooze:!single, print:!single };
+  ribbon.querySelectorAll('[data-rb]').forEach(el=>{ el.disabled=!!dis[el.dataset.rb]; });
 }
 
 function formatSize(b){if(!b)return'';if(b<1024)return b+' B';if(b<1048576)return Math.round(b/1024)+' KB';return(b/1048576).toFixed(1)+' MB';}
@@ -3244,7 +3295,7 @@ function initComposeDragResize() {
 // ── Settings ───────────────────────────────────────────────────────────────
 async function openSettings() {
   openModal('settings-modal');
-  showSettingsTab('accounts');
+  showSettingsTab('info');
   loadSyncInterval();
   loadRemoteImagePolicy();
   loadRemoteWhitelist();
@@ -3260,22 +3311,25 @@ async function openSettings() {
   }
 }
 
-// ── Settings: tabs ───────────────────────────────────────────────────────
+// ── Settings: pages (Mailcraft Backstage layout) ──────────────────────────
 let _settingsTabsLoaded = {};
 
 function showSettingsTab(tab) {
-  document.querySelectorAll('.settings-nav button').forEach(b => {
+  document.querySelectorAll('.backstage-pages button').forEach(b => {
     const active = b.dataset.tab === tab;
     b.classList.toggle('active', active);
     b.setAttribute('aria-selected', String(active));
   });
   document.querySelectorAll('.settings-panel').forEach(p => p.classList.toggle('active', p.dataset.tab === tab));
+  const titles = { info:'Info', options:'Options', rules:'Rules', signatures:'Signatures', about:'About' };
+  const t = document.getElementById('settings-modal-title');
+  if (t) t.textContent = titles[tab] || 'Settings';
   if (_settingsTabsLoaded[tab]) return;
   _settingsTabsLoaded[tab] = true;
-  if (tab === 'accounts') { renderAccountsSettingsList(); }
+  if (tab === 'info') { renderAccountsSettingsList(); }
+  else if (tab === 'options') { loadCerts(); }
   else if (tab === 'rules') { addRuleConditionRow(); loadRules(); }
   else if (tab === 'signatures') { renderSignaturesList(); renderSignatureDefaultsForm(); }
-  else if (tab === 'certs') { loadCerts(); }
 }
 
 function accountOptionsHTML() {

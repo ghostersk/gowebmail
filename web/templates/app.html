@@ -45,6 +45,9 @@
   </header>
   <!-- Menu bar (Mailcraft: File / Home / Send-Receive / Folder / View / Help) -->
   <nav class="menubar" aria-label="Main menu">
+    <button class="mb-glyph" onclick="showMail()" title="GoWebMail" aria-label="Go to Mail">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+    </button>
     <div class="filter-dropdown">
       <button class="mb-btn" id="file-btn" onclick="topMenuOpen('file')" aria-haspopup="true" aria-expanded="false">File</button>
       <div class="filter-dropdown-menu" id="file-menu" style="display:none;min-width:190px;left:0;right:auto">
@@ -65,6 +68,10 @@
     <div class="filter-dropdown">
       <button class="mb-btn" id="view-dropdown-btn" onclick="toggleViewDropdown(event)" aria-haspopup="true" aria-expanded="false">View</button>
       <div class="filter-dropdown-menu" id="view-dropdown-menu" style="display:none;min-width:190px;left:0;right:auto">
+        <div style="padding:6px 12px 2px;font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)">Layout</div>
+        <div class="filter-opt" id="vopt-ribbon-classic" onclick="setRibbonMode('classic');event.stopPropagation()">○ Classic Ribbon</div>
+        <div class="filter-opt" id="vopt-ribbon-simplified" onclick="setRibbonMode('simplified');event.stopPropagation()">○ Simplified Ribbon</div>
+        <div class="filter-sep-line"></div>
         <div style="padding:6px 12px 2px;font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)">Grouping</div>
         <div class="filter-opt" id="vopt-conv-on" onclick="setViewPref('conversations','on');event.stopPropagation()">✓ Conversations</div>
         <div class="filter-opt" id="vopt-conv-off" onclick="setViewPref('conversations','off');event.stopPropagation()">○ Individual emails</div>
@@ -90,58 +97,8 @@
       </div>
     </div>
   </nav>
-  <!-- Home ribbon (mail view only; hidden on mobile) -->
-  <div class="ribbon" id="ribbon">
-    <div class="ribbon-group">
-      <button class="ribbon-btn ribbon-new" onclick="openCompose()" title="New message">
-        <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
-      </button>
-      <button class="ribbon-caret" onclick="toggleComposeDropdown(event)" title="New message options" aria-label="New message options">▾</button>
-    </div>
-    <div class="ribbon-sep"></div>
-    <div class="ribbon-group">
-      <button class="ribbon-btn" id="rb-delete" onclick="ribbonAct('delete')" title="Delete">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
-      </button>
-      <button class="ribbon-btn" id="rb-archive" onclick="ribbonAct('archive')" title="Move to Archive">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z"/></svg>
-      </button>
-    </div>
-    <div class="ribbon-sep"></div>
-    <div class="ribbon-group">
-      <button class="ribbon-btn" id="rb-reply" onclick="ribbonAct('reply')" title="Reply">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>
-      </button>
-      <button class="ribbon-btn" id="rb-replyall" onclick="ribbonAct('replyall')" title="Reply all">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>
-      </button>
-    </div>
-    <div class="ribbon-sep"></div>
-    <div class="ribbon-group">
-      <button class="ribbon-btn" id="rb-move" onclick="ribbonMoveMenu(event)" title="Move to folder">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
-      </button>
-      <button class="ribbon-btn" id="rb-rules" onclick="ribbonAct('rules')" title="Message rules">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
-      </button>
-    </div>
-    <div class="ribbon-sep"></div>
-    <div class="ribbon-group">
-      <button class="ribbon-btn" id="rb-flag" onclick="ribbonAct('flag')" title="Flag">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-      </button>
-      <button class="ribbon-btn" id="rb-snooze" onclick="ribbonAct('snooze')" title="Snooze — hides this message until a time you choose, then brings it back to your inbox">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
-      </button>
-      <button class="ribbon-btn" id="rb-print" onclick="ribbonAct('print')" title="Print">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19 8H5c-1.65 0-3 1.35-3 3v6h2v4h14v-4h2v-6c0-1.65-1.35-3-3-3zm-1 11h-4v-6h4v6zM5 13c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm14-5h-3V6H8v2H5c-1.1 0-2 .9-2 2v1c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-1c0-1.1-.9-2-2-2z"/></svg>
-      </button>
-    
-    </div>
-    <button class="ribbon-btn ribbon-overflow" id="ribbon-overflow-btn" style="display:none"
-            onclick="toggleRibbonOverflow(event)" title="More" aria-label="More">⋯</button>
-  </div>
-  <div id="ribbon-overflow-menu" style="display:none"></div>
+  <!-- Ribbon: Mailcraft layout (classic = grouped rows, simplified = one row); content per module -->
+  <div class="ribbon" id="ribbon" role="toolbar" aria-label="Ribbon"></div>
   <div class="app-body">
   <!-- Mobile top bar (hidden on desktop) -->
   <div class="mob-topbar" id="mob-topbar">
@@ -166,6 +123,16 @@
     </button>
     <button class="tb-icon" id="rail-people" onclick="showContacts()" title="People" aria-label="People">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 0H4v2h16V0zM0 4v18h24V4H0zm22 16H2V6h20v14zM12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-6 6c0-2.21 2.69-4 6-4s6 1.79 6 4H6z"/></svg>
+    </button>
+    <!-- Modules GoWebMail does not have yet: shown dim, as in Mailcraft -->
+    <button class="tb-icon rail-pending" title="Tasks: pending development" aria-label="Tasks: pending development" tabindex="-1">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm-2 14l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
+    </button>
+    <button class="tb-icon rail-pending" title="Notes: pending development" aria-label="Notes: pending development" tabindex="-1">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h12v-2H3v2zM3 6v2h18V6H3zm0 7h18v-2H3v2z"/></svg>
+    </button>
+    <button class="tb-icon rail-pending" title="Journal: pending development" aria-label="Journal: pending development" tabindex="-1">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8 14H7v-2h4v2zm4-4H7v-2h8v2zm0-4H7V7h8v2z"/></svg>
     </button>
   </nav>
 
@@ -280,20 +247,8 @@
           <button class="icon-btn" onclick="calNav(1)" title="Next" aria-label="Next period"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg></button>
         </span>
         <span id="cal-title" class="cal-title"></span>
-        <span class="cal-spacer"></span>
-        <div class="cal-views" role="group" aria-label="Calendar view">
-          <button class="cal-view-btn" data-v="day" onclick="calSetView('day')">Day</button>
-          <button class="cal-view-btn" data-v="week" onclick="calSetView('week')">Week</button>
-          <button class="cal-view-btn" data-v="month" onclick="calSetView('month')">Month</button>
-        </div>
-        <button class="btn-primary cal-new-event" onclick="openEventForm()">+ Event</button>
-        <a class="icon-btn" id="cal-export-btn" href="/api/calendar/export.ics" download="gowebmail.ics" title="Export visible calendars as .ics" aria-label="Export .ics">⬇</a>
-        <button class="icon-btn" title="Import .ics" aria-label="Import .ics" onclick="document.getElementById('cal-import-file').click()">⬆</button>
-        <input type="file" accept=".ics,text/calendar" id="cal-import-file" style="display:none" onchange="calImportFile(this)">
-        <button class="icon-btn" onclick="showCalDAVSettings()" title="CalDAV / sharing" aria-label="CalDAV and sharing settings">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
-        </button>
       </header>
+      <input type="file" accept=".ics,text/calendar" id="cal-import-file" style="display:none" onchange="calImportFile(this)">
       <div id="cal-grid" class="cal-grid"></div>
     </div>
   </div>
@@ -614,71 +569,6 @@
 </div>
 
 <!-- ── Add Account Modal ──────────────────────────────────────────────────── -->
-<div class="modal-overlay" id="add-account-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="add-account-modal-title">
-  <div class="modal">
-    <h2 id="add-account-modal-title">Connect an account</h2>
-    <p>Connect Gmail or Outlook via OAuth, or any email via IMAP/SMTP.</p>
-    <div class="provider-btns">
-      <button class="provider-btn" id="btn-gmail" onclick="connectOAuth('gmail')">
-        <svg viewBox="0 0 24 24" width="20" height="20"><path fill="#EA4335" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#4285F4" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-        Gmail
-      </button>
-      <button class="provider-btn" id="btn-outlook" onclick="connectOAuth('outlook')">
-        <!-- Microsoft 365 icon -->
-        <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg">
-          <path fill="#EA3E23" d="M11.4 4H4v7.4h7.4V4z"/>
-          <path fill="#0364B8" d="M11.4 12.6H4V20h7.4v-7.4z"/>
-          <path fill="#0078D4" d="M20 4h-7.4v7.4H20V4z"/>
-          <path fill="#28A8E8" d="M20 12.6h-7.4V20H20v-7.4z"/>
-        </svg>
-        Microsoft 365
-      </button>
-      <button class="provider-btn" id="btn-outlook-personal" onclick="connectOAuth('outlook_personal')">
-        <!-- Outlook icon (blue envelope) -->
-        <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg">
-          <rect width="24" height="24" rx="3" fill="#0078D4"/>
-          <path fill="white" d="M6 7h12v10H6z" opacity=".2"/>
-          <path fill="white" d="M6 7l6 5 6-5H6zm0 1.5V17h12V8.5l-6 5-6-5z"/>
-        </svg>
-        Outlook Personal
-      </button>
-    </div>
-    <div class="modal-divider"><span>or add IMAP account</span></div>
-    <div class="modal-field"><label>Email Address</label>
-      <div style="display:flex;gap:8px;flex:1">
-        <input type="email" id="imap-email" placeholder="you@example.com" style="flex:1">
-        <button class="btn-secondary" id="detect-btn" onclick="detectMailSettings()" style="white-space:nowrap;font-size:12px">Auto-detect</button>
-      </div>
-    </div>
-    <div class="modal-field"><label>Display Name</label><input type="text" id="imap-name" placeholder="Your Name"></div>
-    <div class="modal-field"><label>Password / App Password</label><input type="password" id="imap-password"></div>
-    <div class="modal-field" style="display:flex;align-items:center;gap:8px;flex-direction:row">
-      <input type="checkbox" id="use-jmap" onchange="toggleJMAPFields()" style="width:auto;flex:none">
-      <label for="use-jmap" style="margin:0;font-weight:400">Connect via JMAP instead of IMAP/SMTP</label>
-    </div>
-    <div id="imap-hint" style="font-size:11px;color:var(--muted);padding:0 0 8px;line-height:1.6">
-      Common ports — IMAP: <strong>993</strong> TLS/SSL, <strong>143</strong> STARTTLS/Plain &nbsp;·&nbsp;
-      SMTP: <strong>587</strong> STARTTLS, <strong>465</strong> TLS/SSL, <strong>25</strong> Plain
-    </div>
-    <div class="modal-row">
-      <div class="modal-field"><label id="imap-host-label">IMAP Host</label><input type="text" id="imap-host" placeholder="imap.example.com"></div>
-      <div class="modal-field" id="imap-port-field"><label>IMAP Port</label><input type="number" id="imap-port" value="993"></div>
-    </div>
-    <div class="modal-row" id="smtp-fields">
-      <div class="modal-field"><label>SMTP Host</label><input type="text" id="smtp-host" placeholder="smtp.example.com"></div>
-      <div class="modal-field"><label>SMTP Port</label><input type="number" id="smtp-port" value="587"></div>
-    </div>
-    <div class="modal-divider"><span>optional — sync calendar &amp; contacts</span></div>
-    <div class="modal-field"><label>CalDAV URL</label><input type="text" id="imap-caldav-url" placeholder="https://mail.example.com/dav/calendars/user@example.com/default"></div>
-    <div class="modal-field"><label>CardDAV URL</label><input type="text" id="imap-carddav-url" placeholder="https://mail.example.com/dav/addressbooks/user@example.com/default"></div>
-    <div class="test-result" id="test-result"></div>
-    <div class="modal-actions">
-      <button class="modal-cancel" onclick="closeModal('add-account-modal')">Cancel</button>
-      <button class="btn-secondary" onclick="testNewConnection()" id="test-btn">Test Connection</button>
-      <button class="modal-submit" onclick="addIMAPAccount()" id="save-acct-btn">Connect</button>
-    </div>
-  </div>
-</div>
 
 <!-- ── Label Editor Modal (create/rename/recolor) ────────────────────────────── -->
 <div class="modal-overlay" id="label-editor-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="label-editor-title">
@@ -764,37 +654,101 @@
 </div>
 
 <!-- ── Settings Modal ─────────────────────────────────────────────────────── -->
-<div class="modal-overlay" id="settings-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="settings-modal-title">
-  <div class="modal settings-modal-box" style="width:820px;max-width:95vw;height:640px;max-height:90vh;padding:0;display:flex;flex-direction:column">
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:22px 24px 16px">
-      <h2 id="settings-modal-title" style="margin-bottom:0">Settings</h2>
-      <button onclick="closeModal('settings-modal')" class="icon-btn" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
-    </div>
-    <div class="settings-body" style="display:flex;align-items:stretch;min-height:0;flex:1;border-top:1px solid var(--border)">
-      <div class="settings-nav" role="tablist" aria-label="Settings sections">
-        <button data-tab="accounts" class="active" role="tab" aria-selected="true" onclick="showSettingsTab('accounts')">Accounts</button>
-        <button data-tab="general" role="tab" aria-selected="false" onclick="showSettingsTab('general')">General</button>
-        <button data-tab="security" role="tab" aria-selected="false" onclick="showSettingsTab('security')">Security</button>
-        <button data-tab="account" role="tab" aria-selected="false" onclick="showSettingsTab('account')">Profile</button>
-        <button data-tab="rules" role="tab" aria-selected="false" onclick="showSettingsTab('rules')">Rules</button>
-        <button data-tab="signatures" role="tab" aria-selected="false" onclick="showSettingsTab('signatures')">Signatures</button>
-        <button data-tab="certs" role="tab" aria-selected="false" onclick="showSettingsTab('certs')">Certificates</button>
+<div class="backstage-overlay" id="settings-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="settings-modal-title">
+  <div class="backstage">
+    <aside class="backstage-nav">
+      <button class="backstage-back" onclick="closeModal('settings-modal')">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        Back
+      </button>
+      <div class="backstage-pages" role="tablist" aria-label="Settings sections">
+        <button data-tab="info" class="active" role="tab" aria-selected="true" onclick="showSettingsTab('info')"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>Info</button>
+        <button data-tab="options" role="tab" aria-selected="false" onclick="showSettingsTab('options')"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>Options</button>
+        <button data-tab="rules" role="tab" aria-selected="false" onclick="showSettingsTab('rules')"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>Rules</button>
+        <button data-tab="signatures" role="tab" aria-selected="false" onclick="showSettingsTab('signatures')"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>Signatures</button>
+        <button data-tab="about" role="tab" aria-selected="false" onclick="showSettingsTab('about')"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>About</button>
       </div>
-      <div style="flex:1;min-width:0;overflow-y:auto;padding:20px 24px">
+    </aside>
+    <div class="backstage-content">
+      <h2 id="settings-modal-title" class="backstage-title">Info</h2>
+      <div class="backstage-scroll">
 
-      <div class="settings-panel active" data-tab="accounts" role="tabpanel">
+      <div class="settings-panel active" data-tab="info" role="tabpanel">
         <div class="settings-group">
           <div class="settings-group-title">Connected mailboxes</div>
           <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Manage sync, credentials, CalDAV/CardDAV and per-account settings for each connected mailbox.</div>
           <div id="settings-accounts-list"></div>
-          <button class="accounts-add-btn" onclick="openAddAccountModal()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-            Connect new account
-          </button>
+          <button class="backstage-card" onclick="showAddAccountForm()">
+          <span class="backstage-card-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></span>
+          <span class="backstage-card-text"><span class="backstage-card-title">Add Account</span><span class="backstage-card-detail">Connect Gmail or Outlook via OAuth, or any email via IMAP/SMTP — the form opens right here.</span></span>
+        </button>
+        <div id="add-account-inline" class="backstage-inline" style="display:none">
+    <h2 id="add-account-modal-title">Connect an account</h2>
+    <p>Connect Gmail or Outlook via OAuth, or any email via IMAP/SMTP.</p>
+    <div class="provider-btns">
+      <button class="provider-btn" id="btn-gmail" onclick="connectOAuth('gmail')">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path fill="#EA4335" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#4285F4" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Gmail
+      </button>
+      <button class="provider-btn" id="btn-outlook" onclick="connectOAuth('outlook')">
+        <!-- Microsoft 365 icon -->
+        <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg">
+          <path fill="#EA3E23" d="M11.4 4H4v7.4h7.4V4z"/>
+          <path fill="#0364B8" d="M11.4 12.6H4V20h7.4v-7.4z"/>
+          <path fill="#0078D4" d="M20 4h-7.4v7.4H20V4z"/>
+          <path fill="#28A8E8" d="M20 12.6h-7.4V20H20v-7.4z"/>
+        </svg>
+        Microsoft 365
+      </button>
+      <button class="provider-btn" id="btn-outlook-personal" onclick="connectOAuth('outlook_personal')">
+        <!-- Outlook icon (blue envelope) -->
+        <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg">
+          <rect width="24" height="24" rx="3" fill="#0078D4"/>
+          <path fill="white" d="M6 7h12v10H6z" opacity=".2"/>
+          <path fill="white" d="M6 7l6 5 6-5H6zm0 1.5V17h12V8.5l-6 5-6-5z"/>
+        </svg>
+        Outlook Personal
+      </button>
+    </div>
+    <div class="modal-divider"><span>or add IMAP account</span></div>
+    <div class="modal-field"><label>Email Address</label>
+      <div style="display:flex;gap:8px;flex:1">
+        <input type="email" id="imap-email" placeholder="you@example.com" style="flex:1">
+        <button class="btn-secondary" id="detect-btn" onclick="detectMailSettings()" style="white-space:nowrap;font-size:12px">Auto-detect</button>
+      </div>
+    </div>
+    <div class="modal-field"><label>Display Name</label><input type="text" id="imap-name" placeholder="Your Name"></div>
+    <div class="modal-field"><label>Password / App Password</label><input type="password" id="imap-password"></div>
+    <div class="modal-field" style="display:flex;align-items:center;gap:8px;flex-direction:row">
+      <input type="checkbox" id="use-jmap" onchange="toggleJMAPFields()" style="width:auto;flex:none">
+      <label for="use-jmap" style="margin:0;font-weight:400">Connect via JMAP instead of IMAP/SMTP</label>
+    </div>
+    <div id="imap-hint" style="font-size:11px;color:var(--muted);padding:0 0 8px;line-height:1.6">
+      Common ports — IMAP: <strong>993</strong> TLS/SSL, <strong>143</strong> STARTTLS/Plain &nbsp;·&nbsp;
+      SMTP: <strong>587</strong> STARTTLS, <strong>465</strong> TLS/SSL, <strong>25</strong> Plain
+    </div>
+    <div class="modal-row">
+      <div class="modal-field"><label id="imap-host-label">IMAP Host</label><input type="text" id="imap-host" placeholder="imap.example.com"></div>
+      <div class="modal-field" id="imap-port-field"><label>IMAP Port</label><input type="number" id="imap-port" value="993"></div>
+    </div>
+    <div class="modal-row" id="smtp-fields">
+      <div class="modal-field"><label>SMTP Host</label><input type="text" id="smtp-host" placeholder="smtp.example.com"></div>
+      <div class="modal-field"><label>SMTP Port</label><input type="number" id="smtp-port" value="587"></div>
+    </div>
+    <div class="modal-divider"><span>optional — sync calendar &amp; contacts</span></div>
+    <div class="modal-field"><label>CalDAV URL</label><input type="text" id="imap-caldav-url" placeholder="https://mail.example.com/dav/calendars/user@example.com/default"></div>
+    <div class="modal-field"><label>CardDAV URL</label><input type="text" id="imap-carddav-url" placeholder="https://mail.example.com/dav/addressbooks/user@example.com/default"></div>
+    <div class="test-result" id="test-result"></div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="hideAddAccountForm()">Cancel</button>
+      <button class="btn-secondary" onclick="testNewConnection()" id="test-btn">Test Connection</button>
+      <button class="modal-submit" onclick="addIMAPAccount()" id="save-acct-btn">Connect</button>
+    </div>
+        </div>
         </div>
       </div>
 
-      <div class="settings-panel" data-tab="general" role="tabpanel">
+      <div class="settings-panel" data-tab="options" role="tabpanel">
         <div class="settings-group">
           <div class="settings-group-title">Email Sync</div>
           <div style="font-size:13px;color:var(--muted);margin-bottom:12px">How often to automatically check all your accounts for new mail.</div>
@@ -841,7 +795,7 @@
         </div>
       </div>
 
-      <div class="settings-panel" data-tab="security" role="tabpanel">
+      <div class="settings-panel" data-tab="options" role="tabpanel">
         <div class="settings-group">
           <div class="settings-group-title">IP Access Rules</div>
           <div style="font-size:13px;color:var(--muted);margin-bottom:14px">
@@ -876,7 +830,7 @@
         </div>
       </div>
 
-      <div class="settings-panel" data-tab="account" role="tabpanel">
+      <div class="settings-panel" data-tab="options" role="tabpanel">
         <div class="settings-group">
           <div class="settings-group-title">Profile</div>
           <div class="modal-field">
@@ -992,7 +946,7 @@
         </div>
       </div>
 
-      <div class="settings-panel" data-tab="certs" role="tabpanel">
+      <div class="settings-panel" data-tab="options" role="tabpanel">
         <div class="settings-group">
           <div class="settings-group-title">Certificates apply to</div>
           <select id="certs-account-select" onchange="loadCerts()" style="width:100%;padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--font);font-size:13px;outline:none"></select>
@@ -1039,6 +993,17 @@
             <button class="btn-secondary" onclick="pgpAddContact()">Add Contact</button>
           </div>
           <div id="pgp-contacts-list"></div>
+        </div>
+      </div>
+
+      <div class="settings-panel" data-tab="about" role="tabpanel">
+        <div class="settings-group">
+          <div class="settings-group-title">About GoWebMail</div>
+          <p style="color:var(--text2);font-size:13px;margin-bottom:10px">Self-hosted multi-account webmail — Gmail, Outlook &amp; IMAP/SMTP, with calendar, contacts, rules and PGP.</p>
+          <p style="font-size:13px;line-height:1.8">
+            <a href="https://github.com/ghostersk/gowebmail" target="_blank" rel="noopener" style="color:var(--accent)">github.com/ghostersk/gowebmail</a><br>
+            <a href="https://github.com/ghostersk/gowebmail/blob/main/README.md" target="_blank" rel="noopener" style="color:var(--accent)">README</a>
+          </p>
         </div>
       </div>
 
