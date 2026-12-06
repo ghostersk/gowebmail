@@ -180,7 +180,9 @@ function toggleSidebarCollapse() {
 }
 // Top-row menus (File/View/Help/Profile) share one outside-click listener; a
 // stale close handler must never swallow the click that opens the next menu.
-const TOP_MENUS = { help: ['help-menu', 'help-btn'], profile: ['profile-menu', 'profile-btn'], bell: ['bell-menu', 'bell-btn'] };
+const TOP_MENUS = { help: ['help-menu', 'help-btn'], profile: ['profile-menu', 'profile-btn'], bell: ['bell-menu', 'bell-btn'],
+  file: ['file-menu', 'file-btn'], srecv: ['srecv-menu', 'srecv-btn'] };
+function sendReceiveAll(){ (S.accounts||[]).forEach(a=>syncNow(a.id)); }
 let _tbClose = null;
 function closeTopMenus() {
   let anyOpen = false;
@@ -860,7 +862,6 @@ function renderFavourites() {
       <div class="nav-item fav-drag" id="fav-f${f.id}" data-fid="${f.id}" draggable="true"
            onclick="selectFolder(${f.id},'${esc(f.name)}')"
            ondragstart="favDragStart(event,${f.id})" ondragend="favDragEnd(event)">
-        <svg viewBox="0 0 24 24" fill="currentColor">${FOLDER_ICONS[f.folder_type]||FOLDER_ICONS.custom}</svg>
         ${label}
         ${f.folder_type==='inbox'&&f.unread_count>0?`<span class="unread-badge">${f.unread_count}</span>`:''}
       </div>`;
@@ -932,14 +933,15 @@ function folderTreeHtml(nodes, depth) {
     const chevron = n.children.length
       ? `<span class="tree-chev${open?'':' closed'}" data-p="${esc(p)}" onclick="event.stopPropagation();toggleTreeOpen(this.dataset.p)"></span>`
       : '<span class="tree-chev-spacer"></span>';
+    // Show the leaf name, like Mailcraft ("Projects", not "INBOX/Projects").
+    const leaf = p.split('/').pop() || f.name;
     const row = `
       <div class="nav-item nav-tree${f.sync_enabled?'':' folder-nosync'}" id="nav-f${f.id}"
            data-fid="${f.id}" style="--tree-d:${depth}"
            onclick="selectFolder(${f.id},'${esc(f.name)}')"
            oncontextmenu="showFolderMenu(event,${f.id})">
         ${chevron}
-        <svg viewBox="0 0 24 24" fill="currentColor">${FOLDER_ICONS[f.folder_type]||FOLDER_ICONS.custom}</svg>
-        ${esc(f.name)}
+        ${esc(leaf)}
         <span class="folder-count-group">
           ${f.unread_count>0 ? `<span class="unread-badge">${f.unread_count}</span>` : (f.total_count>0?`<span class="folder-total-count">${f.total_count}</span>`:'')}
         </span>

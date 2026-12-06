@@ -64,7 +64,7 @@
   --sidebar-w:248px;
   --panel-w:380px;
   --topbar-h:44px;
-  --ribbon-h:78px;
+  --ribbon-h:44px;
   --statusbar-h:26px;
   --radius-sheet:8px;
   --radius-control:6px;
@@ -183,35 +183,42 @@ svg{display:block}
 
 /* ---- Ribbon card -------------------------------------------------------- */
 .ribbon{
-  flex:0 0 var(--ribbon-h);height:var(--ribbon-h);display:flex;align-items:stretch;
-  gap:0;margin:0 10px 8px;padding:4px 6px;background:var(--ribbon);
-  border:1px solid var(--ribbon-edge);border-radius:var(--radius-sheet);
-  box-shadow:0 1px 2px rgba(0,0,0,.04);overflow:hidden;
+  flex:0 0 var(--ribbon-h);height:var(--ribbon-h);display:flex;align-items:center;
+  gap:0;padding:0 6px;background:var(--window);
+  border-bottom:1px solid var(--border-faint);overflow:hidden;
 }
-.ribbon-group{display:flex;align-items:stretch;gap:2px;padding:0 4px;position:relative}
-.ribbon-cap{position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:10px;color:var(--text-disabled);pointer-events:none}
-.ribbon-sep{width:1px;background:var(--border-faint);margin:8px 4px;flex:0 0 1px}
+.ribbon-group{display:flex;align-items:center;gap:1px;padding:0 3px}
+.ribbon-sep{width:1px;background:var(--border-faint);margin:6px 3px;flex:0 0 1px}
 .ribbon-btn{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  min-width:56px;padding:4px 8px;border-radius:var(--radius-control);
-  color:var(--text);font-size:11.5px;line-height:1.15;transition:background .12s;
+  display:flex;align-items:center;justify-content:center;
+  min-width:30px;height:30px;padding:0 5px;border-radius:var(--radius-control);
+  color:var(--text);transition:background .12s;
 }
 .ribbon-btn:hover{background:var(--hover)}
 .ribbon-btn:active{background:var(--pressed)}
-.ribbon-btn svg{width:20px;height:20px;fill:currentColor;color:var(--icon)}
-.ribbon-btn.ribbon-new{min-width:72px}
+.ribbon-btn svg{width:17px;height:17px;fill:currentColor;color:var(--icon)}
+.ribbon-btn.ribbon-new{min-width:40px}
 .ribbon-btn.ribbon-new svg{color:var(--accent)}
 .ribbon-btn[disabled],.ribbon-btn.disabled{opacity:.45;pointer-events:none}
 .ribbon-caret{
-  align-self:center;width:18px;height:28px;border-radius:5px;color:var(--text-dim);
+  align-self:center;width:14px;height:24px;border-radius:5px;color:var(--text-dim);
   font-size:10px;display:flex;align-items:center;justify-content:center;
 }
 .ribbon-caret:hover{background:var(--hover)}
-.ribbon-overflow{align-self:center;min-width:34px;font-size:18px;color:var(--text-dim)}
-.ribbon-label{
-  display:flex;align-items:flex-end;justify-content:center;padding:0 4px 2px;
-  font-size:10px;letter-spacing:.4px;text-transform:uppercase;color:var(--group-label);
+.ribbon-overflow{align-self:center;min-width:30px;font-size:16px;color:var(--text-dim)}
+/* Menu bar (File / Home / Send-Receive / Folder / View / Help) */
+.menubar{
+  flex:0 0 30px;height:30px;display:flex;align-items:stretch;gap:1px;padding:0 6px;
+  background:var(--window);border-bottom:1px solid var(--border-faint);
 }
+.mb-btn{
+  display:inline-flex;align-items:center;padding:0 10px;font-size:12.5px;
+  color:var(--text-dim);background:transparent;border-bottom:2px solid transparent;white-space:nowrap;
+}
+.mb-btn:hover{background:var(--hover);color:var(--text)}
+.mb-btn.on{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+.mb-static{cursor:default}
+.mb-static:hover{background:transparent;color:var(--text-dim)}
 
 /* ---- Body --------------------------------------------------------------- */
 .app-body{flex:1 1 auto;display:flex;min-height:0;min-width:0;overflow:hidden}
@@ -916,6 +923,7 @@ input::placeholder,textarea::placeholder{color:var(--text-disabled)}
 @media (max-width:860px){
   .topbar{display:none}
   .ribbon{display:none}
+  .menubar{display:none}
   .rail{display:none}
   .statusbar{display:none}
   .mob-topbar{
