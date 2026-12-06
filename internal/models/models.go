@@ -169,6 +169,29 @@ const (
 	FlagDraft    MessageFlag = "\\Draft"
 )
 
+// Note is a list row for a user's note; the body is encrypted at rest and
+// only returned via NoteFull.
+type Note struct {
+	ID        int64  `json:"id"`
+	Title     string `json:"title"`
+	UpdatedAt string `json:"updated_at"`
+}
+
+// NoteFull carries the decrypted body of a single note.
+type NoteFull struct {
+	ID        int64  `json:"id"`
+	Title     string `json:"title"`
+	Body      string `json:"body"`
+	UpdatedAt string `json:"updated_at"`
+}
+
+// NoteImport is one note in an export/import file — plaintext body by design.
+type NoteImport struct {
+	Title     string `json:"title"`
+	Body      string `json:"body"`
+	UpdatedAt string `json:"updated_at"`
+}
+
 // Attachment holds metadata for email attachments.
 type Attachment struct {
 	ID          int64  `json:"id"`

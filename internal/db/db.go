@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/ghostersk/gowebmail/internal/crypto"
@@ -21,6 +22,9 @@ import (
 type DB struct {
 	sql *sql.DB
 	enc *crypto.Encryptor
+	masterKey []byte // 32-byte config key; notes derive per-account keys from it
+	notesMu    sync.Mutex
+	notesEncMap map[int64]*crypto.Encryptor
 }
 
 // New opens (or creates) a SQLite database at path, using encKey for field encryption.
@@ -39,7 +43,7 @@ func New(path string, encKey []byte) (*DB, error) {
 	}
 	sqlDB.SetMaxOpenConns(1) // SQLite is single-writer
 
-	return &DB{sql: sqlDB, enc: enc}, nil
+	return &DB{sql: sqlDB, enc: enc, masterKey: encKey}, nil
 }
 
 // Close closes the underlying database.
@@ -182,6 +186,18 @@ func (d *DB) Migrate() error {
 			created_at DATETIME DEFAULT (datetime('now')),
 			UNIQUE(user_id, sender)
 		)`,
+		// Notes: body_enc holds AES-256-GCM ciphertext under a per-account key
+		// derived from the config master key (see notes.go). No FK to users so
+		// per-user scoping stays a query concern.
+		`CREATE TABLE IF NOT EXISTS notes (
+			id         INTEGER PRIMARY KEY AUTOINCREMENT,
+			user_id    INTEGER NOT NULL,
+			title      TEXT NOT NULL,
+			body_enc   TEXT NOT NULL,
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_notes_user ON notes(user_id)`,
 	}
 
 	for _, stmt := range stmts {
