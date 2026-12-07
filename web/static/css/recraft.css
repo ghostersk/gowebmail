@@ -1192,3 +1192,17 @@ input::placeholder,textarea::placeholder{color:var(--text-disabled)}
 .people-detail-rows span{flex:0 0 76px;color:var(--text-dim)}
 .people-detail-rows b{font-weight:500;color:var(--text);overflow-wrap:anywhere}
 .people-detail-actions{display:flex;gap:8px;margin-top:18px}
+
+/* Settings backstage on mobile: the side nav (defined above this block) must
+   become a horizontal scrollable tab row — kept last so it wins on order. */
+@media (max-width:860px){
+  .backstage{flex-direction:column}
+  .backstage-nav{width:100%;flex:0 0 auto;flex-direction:row;align-items:center;overflow-x:auto;
+    border-right:none;border-bottom:1px solid var(--border);padding:6px 8px}
+  .backstage-back{flex:0 0 auto}
+  .backstage-pages{flex-direction:row;margin-top:0}
+  .backstage-pages button{flex:0 0 auto;white-space:nowrap}
+  .backstage-content{padding:16px}
+  .backstage-title{font-size:20px}
+  .setting-row{flex-wrap:wrap}
+}
