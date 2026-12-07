@@ -4357,7 +4357,7 @@ function sendOSNotification(msgs) {
 }
 
 // ── Mobile navigation ────────────────────────────────────────────────────────
-function isMobile() { return window.innerWidth <= 700; }
+function isMobile() { return window.innerWidth <= 860; } // matches the <=860px mobile shell in recraft.css
 
 function mobSetView(view, title) {
   if (!isMobile()) return;
