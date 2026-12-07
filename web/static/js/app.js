@@ -234,7 +234,10 @@ async function init() {
     if (pe) pe.textContent = nm;
     const pi = document.getElementById('profile-initials');
     if (pi) pi.textContent = (nm || '?').split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
-    if (me.role === 'admin') document.getElementById('admin-link').style.display = 'block';
+    if (me.role === 'admin') {
+      document.getElementById('admin-link').style.display = 'block';
+      document.getElementById('mob-admin-link').style.display = '';
+    }
     document.title = 'Email - ' + nm + ' - GoWebMail';
   }
   if (providers) { S.providers = providers; updateProviderButtons(); }

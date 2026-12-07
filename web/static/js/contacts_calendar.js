@@ -14,8 +14,10 @@ function _setView(view) {
   });
   // App rail active state (nav-contacts/nav-calendar no longer exist — rail replaced them)
   const railFor = { mail: 'rail-mail', contacts: 'rail-people', calendar: 'rail-cal', notes: 'rail-notes' }[view];
-  ['rail-mail', 'rail-cal', 'rail-people', 'rail-notes'].forEach(id => {
-    document.getElementById(id)?.classList.toggle('on', id === railFor);
+  const mobFor = { mail: 'mob-mod-mail', contacts: 'mob-mod-people', calendar: 'mob-mod-cal', notes: 'mob-mod-notes' }[view];
+  ['rail-mail', 'rail-cal', 'rail-people', 'rail-notes',
+   'mob-mod-mail', 'mob-mod-cal', 'mob-mod-people', 'mob-mod-notes'].forEach(id => {
+    document.getElementById(id)?.classList.toggle('on', id === railFor || id === mobFor);
   });
   // The ribbon belongs to the module in view (Mailcraft redraws it per module)
   renderRibbon(view);

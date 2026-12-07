@@ -941,7 +941,7 @@ input::placeholder,textarea::placeholder{color:var(--text-disabled)}
 /* ============================================================================
    Small screens
    ========================================================================== */
-.mob-topbar,.mob-sidebar-backdrop{display:none}
+.mob-topbar,.mob-sidebar-backdrop,.mob-mod-row,.mob-drawer-foot{display:none}
 @media (max-width:860px){
   .topbar{display:none}
   .ribbon{display:none}
@@ -973,6 +973,25 @@ input::placeholder,textarea::placeholder{color:var(--text-disabled)}
   .pane-title{font-size:17px;padding:14px 16px 8px}
   .msg-card{margin:0 12px 14px}
   .compose-dialog{right:0;bottom:0;width:100%;height:100%;border-radius:0}
+  /* Drawer is the nav on mobile: module row + options footer inside it. */
+  .mob-mod-row{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:6px 8px;
+    flex:0 0 auto;border-bottom:1px solid var(--border-faint);
+  }
+  .mob-mod-row .tb-icon{height:38px}
+  .mob-drawer-foot{
+    display:block;flex:0 0 auto;border-top:1px solid var(--border-faint);padding:6px 8px 10px;
+  }
+  .mob-foot-item{
+    display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:5px;
+    font-size:13px;color:var(--text);cursor:pointer;
+  }
+  .mob-foot-item:hover{background:var(--hover)}
+  /* The desktop rule hiding the sidebar in cal/contacts/notes views must not
+     apply here — the drawer IS the nav on mobile (later in file, wins). */
+  #app-root[data-sidebar-view="calendar"] .sidebar,
+  #app-root[data-sidebar-view="contacts"] .sidebar,
+  #app-root[data-sidebar-view="notes"] .sidebar{display:flex}
 }
 
 /* ── Mailcraft shell round 3: ribbon layouts, backstage settings, rail ────── */
