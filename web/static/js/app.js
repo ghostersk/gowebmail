@@ -2114,6 +2114,10 @@ function renderMessageDetail(msg, showRemoteContent, targetId='message-detail') 
         parent.postMessage({type:'gomail-frame-h',h:h},'*');
       }catch(ex){parent.postMessage({type:'gomail-frame-h',h:0},'*');}
     }
+    // Any press inside the sandboxed frame must close the parent's context menu:
+    // frame clicks never bubble to the parent document (no allow-same-origin),
+    // so the parent's global click→closeMenu listener can't see them.
+    document.addEventListener('mousedown',function(){ parent.postMessage({type:'gomail-frame-click'},'*'); },true);
     document.addEventListener('DOMContentLoaded',_reportH);
     window.addEventListener('load',_reportH);
     new MutationObserver(_reportH).observe(document.documentElement,{subtree:true,childList:true,attributes:true});
@@ -2272,6 +2276,8 @@ function renderMessageDetail(msg, showRemoteContent, targetId='message-detail') 
           if (src===frame) gotValidHeight = true;
           const h = e.data.h + 24;
           if (Math.abs(h - (src._lastH||0)) > 4) { src._lastH = h; src.style.height = h + 'px'; }
+        } else if (e.data?.type === 'gomail-frame-click') {
+          closeMenu(); // press inside a sandboxed message frame — close any open context menu
         } else if (e.data?.type === 'gomail-open-url' && e.data.url) {
           confirmExternalNav(e.data.url);
         }
