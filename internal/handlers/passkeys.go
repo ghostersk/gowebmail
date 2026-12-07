@@ -296,7 +296,7 @@ func (h *AuthHandler) PasskeyLoginFinish(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	h.db.TouchPasskey(cred.ID)
-	token, _ := h.db.CreateSession(dbUser.ID, 7*24*time.Hour)
+	token, _ := h.db.CreateSession(dbUser.ID, 7*24*time.Hour, middleware.ClientIP(r), r.UserAgent())
 	h.setSessionCookie(w, token)
 	h.db.TouchLastLogin(dbUser.ID)
 	h.db.WriteAudit(&dbUser.ID, models.AuditLogin, "passkey login from "+ip, ip, ua)

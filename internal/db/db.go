@@ -250,6 +250,10 @@ func (d *DB) Migrate() error {
 		// Snooze: NULL = not snoozed; a future timestamp hides the message from normal
 		// folder views until it passes, at which point the background sweep clears it.
 		`ALTER TABLE messages ADD COLUMN snoozed_until DATETIME`,
+		// Session provenance for the admin Sessions page.
+		`ALTER TABLE sessions ADD COLUMN ip TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE sessions ADD COLUMN user_agent TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE sessions ADD COLUMN last_seen_at DATETIME`,
 		// Pause/resume a pending scheduled send without losing it.
 		`ALTER TABLE scheduled_sends ADD COLUMN paused INTEGER NOT NULL DEFAULT 0`,
 	}
@@ -932,17 +936,80 @@ func (d *DB) DisableMFA(userID int64) error {
 
 // ---- Sessions ----
 
-func (d *DB) CreateSession(userID int64, ttl time.Duration) (string, error) {
+func (d *DB) CreateSession(userID int64, ttl time.Duration, ip, ua string) (string, error) {
 	token, err := crypto.GenerateToken(32)
 	if err != nil {
 		return "", err
 	}
 	expiry := time.Now().Add(ttl)
 	_, err = d.sql.Exec(
-		`INSERT INTO sessions (token, user_id, mfa_verified, expires_at) VALUES (?, ?, 0, ?)`,
-		token, userID, expiry,
+		`INSERT INTO sessions (token, user_id, mfa_verified, expires_at, ip, user_agent, last_seen_at) VALUES (?, ?, 0, ?, ?, ?, datetime('now'))`,
+		token, userID, expiry, ip, ua,
 	)
 	return token, err
+}
+
+// TouchSessionActivity records that a session was used. Throttled: only writes
+// when the IP changed or the row is older than a minute, so ordinary requests
+// cost one cheap UPDATE that affects no rows.
+func (d *DB) TouchSessionActivity(token, ip string) {
+	d.sql.Exec(
+		`UPDATE sessions SET last_seen_at=datetime('now'), ip=?
+		 WHERE token=? AND (ip<>? OR last_seen_at IS NULL OR last_seen_at < datetime('now','-60 seconds'))`,
+		ip, token, ip,
+	)
+}
+
+// ListSessions returns live (unexpired) sessions, newest first per user.
+func (d *DB) ListSessions() ([]models.SessionInfo, error) {
+	rows, err := d.sql.Query(`
+		SELECT s.rowid, SUBSTR(s.token, 1, 8), s.user_id, COALESCE(u.username,''), COALESCE(u.email,''),
+		       s.ip, s.user_agent, s.created_at, COALESCE(s.last_seen_at,''), s.expires_at
+		FROM sessions s LEFT JOIN users u ON u.id=s.user_id
+		WHERE s.expires_at > datetime('now')
+		ORDER BY s.user_id, s.rowid DESC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []models.SessionInfo{}
+	for rows.Next() {
+		var s models.SessionInfo
+		if err := rows.Scan(&s.ID, &s.TokenPrefix, &s.UserID, &s.Username, &s.Email,
+			&s.IP, &s.UserAgent, &s.CreatedAt, &s.LastSeenAt, &s.ExpiresAt); err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, rows.Err()
+}
+
+func (d *DB) GetSessionByID(id int64) (*models.SessionInfo, error) {
+	var s models.SessionInfo
+	var token string
+	err := d.sql.QueryRow(`
+		SELECT s.rowid, s.token, s.user_id, COALESCE(u.username,''), COALESCE(u.email,''),
+		       s.ip, s.user_agent, s.created_at, COALESCE(s.last_seen_at,''), s.expires_at
+		FROM sessions s LEFT JOIN users u ON u.id=s.user_id WHERE s.rowid=?`, id).
+		Scan(&s.ID, &token, &s.UserID, &s.Username, &s.Email,
+			&s.IP, &s.UserAgent, &s.CreatedAt, &s.LastSeenAt, &s.ExpiresAt)
+	if err != nil {
+		return nil, err
+	}
+	s.TokenPrefix = token[:8]
+	return &s, nil
+}
+
+// DeleteOtherSessions removes every session of a user except keepToken.
+func (d *DB) DeleteOtherSessions(userID int64, keepToken string) error {
+	_, err := d.sql.Exec(`DELETE FROM sessions WHERE user_id=? AND token<>?`, userID, keepToken)
+	return err
+}
+
+// DeleteSessionByID revokes one session by its rowid.
+func (d *DB) DeleteSessionByID(id int64) error {
+	_, err := d.sql.Exec(`DELETE FROM sessions WHERE rowid=?`, id)
+	return err
 }
 
 func (d *DB) SetSessionMFAVerified(token string) error {

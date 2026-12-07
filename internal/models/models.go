@@ -210,6 +210,21 @@ type PasskeySecret struct {
 	PublicKey    []byte
 }
 
+// SessionInfo is a listed login session. TokenPrefix is display-only; the full
+// token never leaves the server.
+type SessionInfo struct {
+	ID          int64  `json:"id"`
+	TokenPrefix string `json:"token_prefix"`
+	UserID      int64  `json:"user_id"`
+	Username    string `json:"username"`
+	Email       string `json:"email"`
+	IP          string `json:"ip"`
+	UserAgent   string `json:"user_agent"`
+	CreatedAt   string `json:"created_at"`
+	LastSeenAt  string `json:"last_seen_at"`
+	ExpiresAt   string `json:"expires_at"`
+}
+
 // Attachment holds metadata for email attachments.
 type Attachment struct {
 	ID          int64  `json:"id"`

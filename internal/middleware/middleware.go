@@ -100,6 +100,9 @@ func RequireAuth(database *db.DB, cfg *config.Config) func(http.Handler) http.Ha
 				return
 			}
 
+			// Record session usage for the Sessions page (throttled in the db).
+			database.TouchSessionActivity(cookie.Value, cfg.RealIP(r.RemoteAddr, r.Header.Get("X-Forwarded-For")))
+
 			// MFA gate: if enabled but not yet verified this session
 			if user.MFAEnabled && !mfaVerified {
 				if r.URL.Path != "/auth/mfa" && r.URL.Path != "/auth/mfa/verify" {
