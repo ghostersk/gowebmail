@@ -177,6 +177,22 @@ function closeTopMenus() {
   if (_tbClose) { document.removeEventListener('click', _tbClose); _tbClose = null; }
   return anyOpen;
 }
+
+// Keep ONE bell menu: reparent the bell wrapper between the desktop topbar slot
+// and the mobile topbar (next to the hamburger) as the viewport crosses 860px.
+(function () {
+  const wrap = document.getElementById('bell-wrap');
+  const slot = document.getElementById('tb-bell-slot');
+  const mobTop = document.getElementById('mob-topbar');
+  if (!wrap || !slot || !mobTop) return;
+  const mq = matchMedia('(max-width:860px)');
+  const place = () => {
+    if (mq.matches) mobTop.insertBefore(wrap, mobTop.children[1]);
+    else slot.appendChild(wrap);
+  };
+  mq.addEventListener('change', place);
+  place();
+})();
 function armOutsideClose() {
   if (_tbClose) document.removeEventListener('click', _tbClose);
   _tbClose = () => closeTopMenus();
