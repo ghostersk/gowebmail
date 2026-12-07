@@ -905,3 +905,14 @@ body.admin-page{overflow:auto;background:var(--bg)}
 .cal-cal-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)}
 .cal-cal-row .icon-btn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
 .cal-cal-row .icon-btn:hover{color:var(--text);background:var(--surface3)}
+
+/* Admin page on phones: sidebar becomes a full-width header with a
+   horizontally scrollable nav row; wide tables scroll instead of breaking. */
+@media (max-width:860px){
+  .admin-layout{flex-direction:column}
+  .admin-sidebar{width:100%;height:auto;position:static;border-right:none;border-bottom:1px solid var(--border)}
+  .admin-nav{display:flex;overflow-x:auto;padding:6px 8px}
+  .admin-nav a{flex:0 0 auto;white-space:nowrap}
+  .admin-main{padding:16px;max-width:100%}
+  .admin-main table{display:block;overflow-x:auto;white-space:nowrap}
+}
