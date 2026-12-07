@@ -146,6 +146,13 @@ document.addEventListener('click', e => {
 
 // Close context menu on any click
 document.addEventListener('click', closeMenu);
+// ...and on any press outside it. Capture phase + mousedown: handlers that
+// stopPropagation() (tree chevrons, drag handles, topbar toggles) would
+// otherwise swallow the bubble-phase click and leave the menu stuck open.
+document.addEventListener('mousedown', e => {
+  if (e.target.closest && e.target.closest('#ctx-menu')) return;
+  closeMenu();
+}, true);
 
 // Keyboard shortcuts
 document.addEventListener('keydown', e => {
