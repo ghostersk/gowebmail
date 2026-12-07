@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -243,6 +244,22 @@ func (h *AdminHandler) SetSettings(w http.ResponseWriter, r *http.Request) {
 			detail, middleware.ClientIP(r), r.UserAgent())
 	}
 
+	// Geo settings take effect immediately: reload the db / kick a refresh.
+	if v, ok := updates["GEO_DB_PATH"]; ok {
+		geo.LoadDB(v)
+	}
+	if v, ok := updates["GEO_API_KEY"]; ok && v != "" {
+		path := h.cfg.GeoDBPath
+		if v2, ok := updates["GEO_DB_PATH"]; ok && v2 != "" {
+			path = v2
+		}
+		go func() {
+			if err := geo.Refresh(v, path); err != nil {
+				log.Printf("geo db refresh: %v", err)
+			}
+		}()
+	}
+
 	h.writeJSON(w, map[string]interface{}{
 		"ok":      true,
 		"changed": changed,
@@ -265,9 +282,9 @@ func (h *AdminHandler) ListIPBlocks(w http.ResponseWriter, r *http.Request) {
 
 func (h *AdminHandler) AddIPBlock(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		IP          string `json:"ip"`
-		Reason      string `json:"reason"`
-		BanHours    int    `json:"ban_hours"` // 0 = permanent
+		IP       string `json:"ip"`
+		Reason   string `json:"reason"`
+		BanHours int    `json:"ban_hours"` // 0 = permanent
 	}
 	json.NewDecoder(r.Body).Decode(&req)
 	if req.IP == "" {

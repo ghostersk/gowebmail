@@ -17,6 +17,7 @@ import (
 	"github.com/ghostersk/gowebmail"
 	"github.com/ghostersk/gowebmail/config"
 	"github.com/ghostersk/gowebmail/internal/db"
+	"github.com/ghostersk/gowebmail/internal/geo"
 	"github.com/ghostersk/gowebmail/internal/handlers"
 	"github.com/ghostersk/gowebmail/internal/logger"
 	"github.com/ghostersk/gowebmail/internal/middleware"
@@ -408,6 +409,30 @@ func main() {
 	adminAPI.HandleFunc("/ip-blocks", h.Admin.AddIPBlock).Methods("POST")
 	adminAPI.HandleFunc("/ip-blocks/{ip}", h.Admin.RemoveIPBlock).Methods("DELETE")
 	adminAPI.HandleFunc("/login-attempts", h.Admin.ListLoginAttempts).Methods("GET")
+
+	// Local geo database: load at boot, refresh weekly when an ipinfo token is set.
+	refreshGeoDB := func() {
+		if err := geo.LoadDB(cfg.GeoDBPath); err != nil {
+			log.Printf("geo db: %v", err)
+		}
+		stale := true
+		if fi, err := os.Stat(cfg.GeoDBPath); err == nil {
+			stale = time.Since(fi.ModTime()) > 7*24*time.Hour
+		}
+		if cfg.GeoAPIKey != "" && stale {
+			if err := geo.Refresh(cfg.GeoAPIKey, cfg.GeoDBPath); err != nil {
+				log.Printf("geo db refresh: %v", err)
+			}
+		}
+	}
+	refreshGeoDB()
+	go func() {
+		ticker := time.NewTicker(7 * 24 * time.Hour)
+		defer ticker.Stop()
+		for range ticker.C {
+			refreshGeoDB()
+		}
+	}()
 
 	// Periodically purge expired IP blocks
 	go func() {

@@ -49,6 +49,8 @@ type Config struct {
 	BruteWhitelist    []net.IP // IPs exempt from blocking
 	GeoBlockCountries []string // 2-letter codes to deny (deny-list mode)
 	GeoAllowCountries []string // 2-letter codes to allow (allow-list mode, empty=allow all)
+	GeoDBPath         string   // local ipinfo Lite mmdb path
+	GeoAPIKey         string   // ipinfo.io token for db downloads
 
 	// Storage
 	DBPath string
@@ -244,6 +246,21 @@ var allFields = []configField{
 			"Comma-separated 2-letter ISO country codes to ALLOW (all others are denied).",
 			"Example: SK,CZ,DE",
 			"Leave blank to allow all countries. Only active if GEO_BLOCK_COUNTRIES is also blank.",
+		},
+	},
+	{
+		key:    "GEO_DB_PATH",
+		defVal: "./data/ipinfo_lite.mmdb",
+		comments: []string{
+			"Local ipinfo Lite mmdb database used for offline geolocation.",
+			"With GEO_API_KEY set it is downloaded/refreshed weekly from ipinfo.io.",
+		},
+	},
+	{
+		key:    "GEO_API_KEY",
+		defVal: "",
+		comments: []string{
+			"ipinfo.io API token; when set, the geo database is downloaded and kept fresh weekly.",
 		},
 	},
 	{
@@ -476,6 +493,8 @@ func Load() (*Config, error) {
 		BruteWhitelist:  parseIPList(get("BRUTE_WHITELIST_IPS")),
 		GeoBlockCountries: parseCountryList(get("GEO_BLOCK_COUNTRIES")),
 		GeoAllowCountries: parseCountryList(get("GEO_ALLOW_COUNTRIES")),
+		GeoDBPath:         get("GEO_DB_PATH"),
+		GeoAPIKey:         get("GEO_API_KEY"),
 
 		NotifyEnabled:  atobool(get("NOTIFY_ENABLED"), true),
 		NotifySMTPHost: get("NOTIFY_SMTP_HOST"),
