@@ -984,13 +984,14 @@ input::placeholder,textarea::placeholder{color:var(--text-disabled)}
   }
   .mob-foot-item{
     display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:5px;
-    font-size:13px;color:var(--text);cursor:pointer;
+    font-size:13px;color:var(--text);cursor:pointer;width:100%;text-align:left;
+    background:none;border:0;font-family:inherit;
   }
   .mob-foot-item:hover{background:var(--hover)}
   /* Bell menu: inline styles on #bell-menu outrank plain rules; fixed geometry
      keeps the 320px-wide list inside a 334px viewport. */
   #bell-menu{position:fixed!important;left:8px!important;right:8px!important;top:52px!important;
-    min-width:0!important;max-width:none!important}
+    min-width:0!important;max-width:none!important;max-height:calc(100vh - 60px)!important}
   /* The desktop rule hiding the sidebar in cal/contacts/notes views must not
      apply here — the drawer IS the nav on mobile (later in file, wins). */
   #app-root[data-sidebar-view="calendar"] .sidebar,
