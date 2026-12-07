@@ -131,6 +131,7 @@ function showContactDetail(id) {
   const c = (_contacts || []).find(x => x.id === id);
   const el = document.getElementById('contacts-detail');
   if (!c || !el) return;
+  if (typeof mobSetView === 'function') mobSetView('detail', c.display_name || c.email);
   const initials = (c.display_name || c.email || '?').split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
   el.innerHTML = `<div class="people-detail-card">
     <span class="people-avatar lg" style="background:${esc(c.avatar_color || '#6b7280')}">${esc(initials)}</span>

@@ -992,6 +992,17 @@ input::placeholder,textarea::placeholder{color:var(--text-disabled)}
      keeps the 320px-wide list inside a 334px viewport. */
   #bell-menu{position:fixed!important;left:8px!important;right:8px!important;top:52px!important;
     min-width:0!important;max-width:none!important;max-height:calc(100vh - 60px)!important}
+  /* Contacts + Notes: master/detail like mail — one pane at a time,
+     swapped by mobSetView via data-mob-view (scoped per panel). */
+  #contacts-panel .people-pane{width:100%;flex:1 1 100%}
+  #contacts-panel .people-detail{display:none}
+  #app-root[data-mob-view="detail"] #contacts-panel .people-pane{display:none}
+  #app-root[data-mob-view="detail"] #contacts-panel .people-detail{display:flex}
+  #notes-panel .notes-pane{width:100%;flex:1 1 100%}
+  #notes-panel .notes-detail{display:none}
+  #app-root[data-mob-view="detail"] #notes-panel .notes-pane{display:none}
+  #app-root[data-mob-view="detail"] #notes-panel .notes-detail{display:flex}
+  #contacts-panel .people-detail-card{max-width:100%;box-sizing:border-box}
   /* The desktop rule hiding the sidebar in cal/contacts/notes views must not
      apply here — the drawer IS the nav on mobile (later in file, wins). */
   #app-root[data-sidebar-view="calendar"] .sidebar,

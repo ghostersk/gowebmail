@@ -35,6 +35,7 @@ async function noteOpen(id) {
   document.getElementById('note-body').value = r.body;
   noteShowEditor(true);
   renderNotes();
+  mobSetView('detail', r.title || 'Note');
 }
 
 function noteShowEditor(on) {
@@ -49,6 +50,7 @@ function noteNew() {
   document.getElementById('note-body').value = '';
   noteShowEditor(true);
   renderNotes();
+  mobSetView('detail', 'New note');
   document.getElementById('note-title').focus();
 }
 

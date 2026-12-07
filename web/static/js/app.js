@@ -4359,7 +4359,7 @@ function sendOSNotification(msgs) {
 // ── Mobile navigation ────────────────────────────────────────────────────────
 function isMobile() { return window.innerWidth <= 700; }
 
-function mobSetView(view) {
+function mobSetView(view, title) {
   if (!isMobile()) return;
   const app = document.getElementById('app-root');
   if (!app) return;
@@ -4370,7 +4370,7 @@ function mobSetView(view) {
   if (view === 'detail') {
     if (navBtn)  navBtn.style.display  = 'none';
     if (backBtn) backBtn.style.display = 'flex';
-    if (titleEl) titleEl.textContent = S.currentMessage?.subject || 'Message';
+    if (titleEl) titleEl.textContent = title || S.currentMessage?.subject || 'Message';
   } else {
     if (navBtn)  navBtn.style.display  = 'flex';
     if (backBtn) backBtn.style.display = 'none';
