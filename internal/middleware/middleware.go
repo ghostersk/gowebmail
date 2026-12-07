@@ -188,7 +188,7 @@ func BruteForceProtect(database *db.DB, cfg *config.Config, next http.Handler) h
 		ip := cfg.RealIP(r.RemoteAddr, r.Header.Get("X-Forwarded-For"))
 
 		// Whitelist check runs FIRST — whitelisted IPs bypass all blocking entirely.
-		if cfg.IsIPWhitelisted(ip) {
+		if cfg.IsIPWhitelisted(ip) || database.IsIPWhitelistedDB(ip) {
 			next.ServeHTTP(w, r)
 			return
 		}

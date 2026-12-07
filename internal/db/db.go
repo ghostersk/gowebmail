@@ -20,10 +20,10 @@ import (
 
 // DB wraps a SQLite database with field-level AES-256 encryption.
 type DB struct {
-	sql *sql.DB
-	enc *crypto.Encryptor
-	masterKey []byte // 32-byte config key; notes derive per-account keys from it
-	notesMu    sync.Mutex
+	sql         *sql.DB
+	enc         *crypto.Encryptor
+	masterKey   []byte // 32-byte config key; notes derive per-account keys from it
+	notesMu     sync.Mutex
 	notesEncMap map[int64]*crypto.Encryptor
 }
 
@@ -306,6 +306,14 @@ func (d *DB) Migrate() error {
 		is_permanent INTEGER NOT NULL DEFAULT 0
 	)`); err != nil {
 		return fmt.Errorf("create ip_blocks: %w", err)
+	}
+
+	// Admin-managed whitelist: these IPs bypass brute-force blocking entirely.
+	if _, err := d.sql.Exec(`CREATE TABLE IF NOT EXISTS ip_whitelist (
+		ip       TEXT    NOT NULL PRIMARY KEY,
+		added_at DATETIME DEFAULT (datetime('now'))
+	)`); err != nil {
+		return fmt.Errorf("create ip_whitelist: %w", err)
 	}
 
 	// Per-user IP access rules.
@@ -617,7 +625,7 @@ func (d *DB) backfillSyncAllFoldersDefault() {
 }
 
 // backfillSearchIndex populates search_subject/search_body for messages synced
-// before those columns existed (they default to '' from the ALTER TABLE above).
+// before those columns existed (they default to ” from the ALTER TABLE above).
 // One-time, best-effort: skipped entirely once no rows need it.
 func (d *DB) backfillSearchIndex() {
 	var pending int
@@ -630,7 +638,10 @@ func (d *DB) backfillSearchIndex() {
 	if err != nil {
 		return
 	}
-	type row struct{ id int64; subject, body string }
+	type row struct {
+		id            int64
+		subject, body string
+	}
 	var pendingRows []row
 	for rows.Next() {
 		var r row
@@ -3211,15 +3222,15 @@ func (d *DB) AdminDisableMFAByID(targetUserID int64) error {
 
 // IPBlock represents a blocked IP entry.
 type IPBlock struct {
-	ID          int64     `json:"id"`
-	IP          string    `json:"ip"`
-	Reason      string    `json:"reason"`
-	Country     string    `json:"country"`
-	CountryCode string    `json:"country_code"`
-	Attempts    int       `json:"attempts"`
-	BlockedAt   time.Time `json:"blocked_at"`
+	ID          int64      `json:"id"`
+	IP          string     `json:"ip"`
+	Reason      string     `json:"reason"`
+	Country     string     `json:"country"`
+	CountryCode string     `json:"country_code"`
+	Attempts    int        `json:"attempts"`
+	BlockedAt   time.Time  `json:"blocked_at"`
 	ExpiresAt   *time.Time `json:"expires_at"`
-	IsPermanent bool      `json:"is_permanent"`
+	IsPermanent bool       `json:"is_permanent"`
 }
 
 // LoginAttemptStat is used for summary display.
@@ -3289,6 +3300,41 @@ func (d *DB) BlockIP(ip, reason, country, countryCode string, attempts int, banH
 func (d *DB) UnblockIP(ip string) error {
 	_, err := d.sql.Exec(`DELETE FROM ip_blocks WHERE ip=?`, ip)
 	return err
+}
+
+// ---- IP whitelist (admin-managed, checked before brute-force blocking) ----
+
+func (d *DB) IsIPWhitelistedDB(ip string) bool {
+	var n int
+	d.sql.QueryRow(`SELECT COUNT(*) FROM ip_whitelist WHERE ip=?`, ip).Scan(&n)
+	return n > 0
+}
+
+func (d *DB) AddIPWhitelist(ip string) error {
+	_, err := d.sql.Exec(`INSERT OR IGNORE INTO ip_whitelist (ip) VALUES (?)`, ip)
+	return err
+}
+
+func (d *DB) RemoveIPWhitelist(ip string) error {
+	_, err := d.sql.Exec(`DELETE FROM ip_whitelist WHERE ip=?`, ip)
+	return err
+}
+
+func (d *DB) ListIPWhitelist() ([]string, error) {
+	rows, err := d.sql.Query(`SELECT ip FROM ip_whitelist ORDER BY ip`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []string{}
+	for rows.Next() {
+		var ip string
+		if err := rows.Scan(&ip); err != nil {
+			return nil, err
+		}
+		out = append(out, ip)
+	}
+	return out, rows.Err()
 }
 
 // ListIPBlocks returns all current (non-expired or permanent) blocked IPs.
@@ -3416,10 +3462,11 @@ func (d *DB) DeleteUserIPRule(userID int64) error {
 
 // CheckUserIPAccess evaluates per-user IP rules against a connecting IP.
 // Returns:
-//   "allow"      — rule says allow (brute_skip match or allow_only match)
-//   "deny"       — allow_only mode and IP is not in list
-//   "skip_brute" — brute_skip mode and IP is in list (skip brute force check)
-//   "default"    — no rule exists, fall through to global rules
+//
+//	"allow"      — rule says allow (brute_skip match or allow_only match)
+//	"deny"       — allow_only mode and IP is not in list
+//	"skip_brute" — brute_skip mode and IP is in list (skip brute force check)
+//	"default"    — no rule exists, fall through to global rules
 func (d *DB) CheckUserIPAccess(userID int64, ip string) string {
 	rule, err := d.GetUserIPRule(userID)
 	if err != nil || rule == nil || rule.Mode == "disabled" || rule.IPList == "" {
@@ -3821,7 +3868,10 @@ func (d *DB) GetCalendarEvent(id, userID int64) (*models.CalendarEvent, error) {
 	return evs[0], nil
 }
 
-func scanCalendarEvents(d *DB, rows interface{ Next() bool; Scan(...interface{}) error }) ([]*models.CalendarEvent, error) {
+func scanCalendarEvents(d *DB, rows interface {
+	Next() bool
+	Scan(...interface{}) error
+}) ([]*models.CalendarEvent, error) {
 	var out []*models.CalendarEvent
 	for rows.Next() {
 		var e models.CalendarEvent

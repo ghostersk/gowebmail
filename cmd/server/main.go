@@ -412,6 +412,10 @@ func main() {
 	adminAPI.HandleFunc("/ip-blocks", h.Admin.AddIPBlock).Methods("POST")
 	adminAPI.HandleFunc("/ip-blocks/{ip}", h.Admin.RemoveIPBlock).Methods("DELETE")
 	adminAPI.HandleFunc("/login-attempts", h.Admin.ListLoginAttempts).Methods("GET")
+	adminAPI.HandleFunc("/security-policy", h.Admin.SecurityPolicy).Methods("GET")
+	adminAPI.HandleFunc("/ip-whitelist", h.Admin.ListIPWhitelist).Methods("GET")
+	adminAPI.HandleFunc("/ip-whitelist", h.Admin.AddIPWhitelist).Methods("POST")
+	adminAPI.HandleFunc("/ip-whitelist/{ip}", h.Admin.RemoveIPWhitelist).Methods("DELETE")
 
 	// Local geo database: load at boot, refresh weekly when an ipinfo token is set.
 	refreshGeoDB := func() {

@@ -488,7 +488,7 @@ func Load() (*Config, error) {
 
 		BruteEnabled:    atobool(get("BRUTE_ENABLED"), true),
 		BruteMaxAttempts: atoi(get("BRUTE_MAX_ATTEMPTS"), 5),
-		BruteWindowMins: atoi(get("BRUTE_WINDOW_MINUTES"), 30),
+		BruteWindowMins: atoi(get("BRUTE_WINDOW_MINUTES"), 60),
 		BruteBanHours:   atoi(get("BRUTE_BAN_HOURS"), 12),
 		BruteWhitelist:  parseIPList(get("BRUTE_WHITELIST_IPS")),
 		GeoBlockCountries: parseCountryList(get("GEO_BLOCK_COUNTRIES")),
