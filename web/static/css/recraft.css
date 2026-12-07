@@ -754,6 +754,8 @@ input::placeholder,textarea::placeholder{color:var(--text-disabled)}
 .cal-view-btn.on{background:var(--accent-soft);color:var(--accent-text);font-weight:600}
 .cal-new-event{height:30px;padding:0 14px;font-size:12.5px}
 .cal-grid{flex:1;overflow:auto;position:relative;background:var(--surface)}
+/* Mobile-only calendar chrome (hidden on desktop; shown in the <=860px block) */
+.cal-side-toggle,.cal-views-mob,.cal-side-scrim{display:none}
 
 /* Week / day time grid */
 :root{--cal-hour-h:48px}
@@ -1003,6 +1005,21 @@ input::placeholder,textarea::placeholder{color:var(--text-disabled)}
   #app-root[data-mob-view="detail"] #notes-panel .notes-pane{display:none}
   #app-root[data-mob-view="detail"] #notes-panel .notes-detail{display:flex}
   #contacts-panel .people-detail-card{max-width:100%;box-sizing:border-box}
+  /* Calendar: mini-month sidebar becomes a toolbar-toggled overlay; the
+     Day/Week/Month switcher lives in the (hidden) ribbon on desktop. */
+  #calendar-panel{position:relative}
+  .cal-side{display:none}
+  .cal-side.mob-open{display:flex;position:absolute;left:0;top:0;bottom:0;z-index:5;
+    width:min(280px,80vw);box-shadow:var(--shadow-window)}
+  .cal-side-scrim{position:absolute;inset:0;z-index:4;background:var(--scrim)}
+  .cal-side-scrim.mob-open{display:block}
+  .cal-side-toggle{display:flex}
+  .cal-views-mob{display:flex}
+  .cal-views-mob .cal-view-btn{padding:5px 10px}
+  .cal-title{min-width:0;font-size:14px}
+  /* Shrink the week/day time gutter so grids fit the narrow viewport. */
+  .cal-head,.cal-adrow,.cal-body{grid-template-columns:36px repeat(var(--cal-n,7),1fr)}
+  .cal-daywrap .cal-week{grid-template-columns:36px 1fr}
   /* The desktop rule hiding the sidebar in cal/contacts/notes views must not
      apply here — the drawer IS the nav on mobile (later in file, wins). */
   #app-root[data-sidebar-view="calendar"] .sidebar,

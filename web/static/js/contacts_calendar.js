@@ -243,6 +243,17 @@ function calSetView(v) {
   calRender();
 }
 
+// Mobile: the mini-month/calendar-list sidebar becomes an overlay toggled
+// from the toolbar (desktop keeps it as a static column).
+function calToggleSide(on) {
+  const side = document.querySelector('.cal-side');
+  const scrim = document.getElementById('cal-side-scrim');
+  if (!side || !scrim) return;
+  const open = on === undefined ? !side.classList.contains('mob-open') : on;
+  side.classList.toggle('mob-open', open);
+  scrim.classList.toggle('mob-open', open);
+}
+
 function toggleCalViewDropdown(e) {
   e.stopPropagation();
   const menu = document.getElementById('cal-view-dropdown-menu');

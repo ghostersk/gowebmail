@@ -1,7 +1,7 @@
 {{template "base" .}}
 {{define "title"}}GoWebMail{{end}}
 {{define "body_class"}}app-page{{end}}
-{{define "styles"}}<link rel="stylesheet" href="/static/css/recraft.css?v=9">{{end}}
+{{define "styles"}}<link rel="stylesheet" href="/static/css/recraft.css?v=10">{{end}}
 
 {{define "body"}}
 <div class="app" id="app-root" data-mob-view="list">
@@ -262,6 +262,7 @@
 
   <!-- ── Calendar panel ──────────────────────────────────────────────────── -->
   <div id="calendar-panel" style="display:none">
+    <div class="cal-side-scrim" id="cal-side-scrim" onclick="calToggleSide(false)"></div>
     <aside class="cal-side">
       <div class="cal-mini" id="cal-mini"></div>
       <div class="cal-list-head">My Calendars</div>
@@ -269,12 +270,20 @@
     </aside>
     <div class="cal-main">
       <header class="cal-toolbar">
+        <button class="icon-btn cal-side-toggle" onclick="calToggleSide()" title="Calendars" aria-label="Calendars">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M3 5h18v2H3V5zm0 6h18v2H3v-2zm0 6h18v2H3v-2z"/></svg>
+        </button>
         <button class="tb-btn cal-today-btn" onclick="calGoToday()">Today</button>
         <span style="display:flex;gap:2px">
           <button class="icon-btn" onclick="calNav(-1)" title="Previous" aria-label="Previous period"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M15.5 16.59L14.09 18 8 12l6.09-6 1.41 1.41L10.83 12z"/></svg></button>
           <button class="icon-btn" onclick="calNav(1)" title="Next" aria-label="Next period"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg></button>
         </span>
         <span id="cal-title" class="cal-title"></span>
+        <span class="cal-views cal-views-mob" role="group" aria-label="Calendar view">
+          <button class="cal-view-btn" data-v="day" onclick="calSetView('day')">Day</button>
+          <button class="cal-view-btn on" data-v="week" onclick="calSetView('week')">Week</button>
+          <button class="cal-view-btn" data-v="month" onclick="calSetView('month')">Month</button>
+        </span>
       </header>
       <input type="file" accept=".ics,text/calendar" id="cal-import-file" style="display:none" onchange="calImportFile(this)">
       <div id="cal-grid" class="cal-grid"></div>
@@ -1158,7 +1167,7 @@
 
 {{define "scripts"}}
 <script src="/static/js/app.js?v=112"></script>
-<script src="/static/js/contacts_calendar.js?v=90"></script>
+<script src="/static/js/contacts_calendar.js?v=91"></script>
 <script src="/static/js/notes.js?v=2"></script>
 <script src="/static/js/security.js?v=1"></script>
 {{end}}
