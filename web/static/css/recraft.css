@@ -566,9 +566,12 @@ input::placeholder,textarea::placeholder{color:var(--text-disabled)}
 .ctx-has-sub{position:relative}
 .ctx-sub-arrow{margin-left:auto;color:var(--text-dim);font-size:11px}
 .ctx-submenu{
-  position:absolute;left:100%;top:-5px;min-width:180px;padding:5px;background:var(--menu);
+  display:none;position:absolute;left:100%;top:-5px;min-width:180px;padding:5px;background:var(--menu);
   border:1px solid var(--border);border-radius:var(--radius-sheet);box-shadow:var(--shadow-popup);
 }
+/* Submenus open on hover of their parent item (the pair that gowebmail.css
+   provides but app pages never load — without it the submenus render always). */
+.ctx-has-sub:hover>.ctx-submenu{display:block}
 .ctx-sub-item{
   padding:7px 10px;border-radius:5px;font-size:13px;color:var(--text);cursor:pointer;white-space:nowrap;
 }
