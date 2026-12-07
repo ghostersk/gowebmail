@@ -134,71 +134,63 @@ async function secPasskeyDelete(id) {
   if (!res || !res.ok) { toast((res && res.data && res.data.error) || 'Delete failed', 'error'); return; }
   secRenderPasskeys();
 }
+// ---- Sessions page ----
 
-// ---- Users page (admin) ----
-
-async function loadUsersPage() {
-  const res = await secApi('GET', '/admin/users');
-  const el = document.getElementById('usr-table');
-  if (!res || !res.ok) { el.innerHTML = '<div style="color:var(--muted);font-size:13px">Only administrators can manage users.</div>'; return; }
-  const users = res.data || [];
-  el.innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;color:var(--muted);font-size:11px">' +
-    '<th style="padding:6px 8px">User</th><th style="padding:6px 8px">Role</th><th style="padding:6px 8px">Status</th><th style="padding:6px 8px">2FA</th><th style="padding:6px 8px">Actions</th></tr></thead><tbody>' +
-    users.map(u => {
-      const self = S.me && S.me.id === u.id;
-      return '<tr style="border-top:1px solid var(--border)">' +
-        `<td style="padding:6px 8px"><b>${esc(u.username)}</b><br><span style="color:var(--muted);font-size:11px">${esc(u.email || '')}</span></td>` +
-        '<td style="padding:6px 8px"><select onchange="usrSetRole(' + u.id + ', this.value)" style="background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:3px 6px">' +
-        `<option value="user"${u.role === 'user' ? ' selected' : ''}>user</option><option value="admin"${u.role === 'admin' ? ' selected' : ''}>admin</option></select></td>` +
-        `<td style="padding:6px 8px">${u.is_active ? '<span style="color:var(--accent)">active</span>' : '<span style="color:var(--danger, #e5534b)">disabled</span>'}</td>` +
-        `<td style="padding:6px 8px">${u.mfa_enabled ? 'on' : 'off'}</td>` +
-        '<td style="padding:6px 8px;white-space:nowrap">' +
-        `<button class="btn-secondary" onclick="usrToggleActive(${u.id}, ${!u.is_active})">${u.is_active ? 'Disable' : 'Enable'}</button> ` +
-        `<button class="btn-secondary" onclick="usrResetPassword(${u.id})">Password</button> ` +
-        (u.mfa_enabled ? `<button class="btn-secondary" onclick="usrDisableMfa(${u.id})">Reset 2FA</button> ` : '') +
-        (self ? '' : `<button class="btn-secondary" onclick="usrDelete(${u.id}, '${esc(u.username)}')">Delete</button>`) +
-        '</td></tr>';
-    }).join('') + '</tbody></table>';
+function sessRowHTML(s) {
+  const ua = s.user_agent || '';
+  return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap">' +
+    '<div style="flex:1;min-width:220px">' +
+    '<div style="font-size:13px">' + esc(s.ip || '?') + (s.location ? ' &middot; ' + esc(s.location) : '') +
+    (s.current ? ' <span style="color:var(--accent);font-size:11px">(this device)</span>' : '') + '</div>' +
+    '<div style="font-size:11px;color:var(--muted)" title="' + esc(ua) + '">' + esc(ua.slice(0, 60)) + (ua.length > 60 ? '…' : '') + '</div>' +
+    '<div style="font-size:11px;color:var(--muted)">created ' + esc(s.created_at || '') + ' &middot; last seen ' + esc(s.last_seen_at || s.created_at || '') + ' &middot; expires ' + esc(s.expires_at || '') + '</div>' +
+    '</div>' +
+    '<button class="btn-secondary" onclick="sessRevoke(' + s.id + ',' + (s.current ? 'true' : 'false') + ')">Revoke</button></div>';
 }
 
-async function usrCreate() {
-  const username = document.getElementById('usr-new-username').value.trim();
-  const email = document.getElementById('usr-new-email').value.trim();
-  const password = document.getElementById('usr-new-password').value;
-  const role = document.getElementById('usr-new-role').value;
-  if (!username || !email || password.length < 8) { toast('Username, email and a password of at least 8 characters are required', 'error'); return; }
-  const res = await secApi('POST', '/admin/users', { username, email, password, role });
-  if (!res || !res.ok) { toast((res && res.data && res.data.error) || 'Could not create user', 'error'); return; }
-  ['usr-new-username', 'usr-new-email', 'usr-new-password'].forEach(id => { document.getElementById(id).value = ''; });
-  toast('User created', 'success');
-  loadUsersPage();
+async function loadSessionsPage() {
+  const mine = document.getElementById('sess-mine');
+  const othersWrap = document.getElementById('sess-others-wrap');
+  const others = document.getElementById('sess-others');
+  const res = await secApi('GET', '/sessions');
+  if (!res || !res.ok) {
+    mine.innerHTML = '<div style="color:var(--muted);font-size:13px">Could not load sessions.</div>';
+    othersWrap.style.display = 'none';
+    return;
+  }
+  const list = (res.data && res.data.sessions) || [];
+  const myId = S.me && S.me.id;
+  const myRows = list.filter(s => s.user_id === myId);
+  const rest = list.filter(s => s.user_id !== myId);
+  mine.innerHTML = myRows.map(sessRowHTML).join('') || '<div style="color:var(--muted);font-size:13px">No active sessions.</div>';
+  if (rest.length) {
+    othersWrap.style.display = '';
+    let html = '', lastUser = null;
+    rest.forEach(s => {
+      if (s.user_id !== lastUser) {
+        html += '<div style="font-size:11px;color:var(--muted);margin:8px 0 2px">' + esc(s.username || s.email) + '</div>';
+        lastUser = s.user_id;
+      }
+      html += sessRowHTML(s);
+    });
+    others.innerHTML = html;
+  } else {
+    othersWrap.style.display = 'none';
+  }
 }
 
-async function usrUpdate(id, body) {
-  const res = await secApi('PUT', '/admin/users/' + id, body);
-  if (!res || !res.ok) { toast((res && res.data && res.data.error) || 'Update failed', 'error'); return; }
-  loadUsersPage();
+async function sessRevoke(id, isCurrent) {
+  if (!confirm('Revoke this session?')) return;
+  const res = await secApi('DELETE', '/sessions/' + id);
+  if (!res || !res.ok) { toast((res && res.data && res.data.error) || 'Revoke failed', 'error'); return; }
+  if (isCurrent) { location.href = '/auth/login'; return; }
+  loadSessionsPage();
 }
 
-function usrToggleActive(id, active) { usrUpdate(id, { is_active: active }); }
-function usrSetRole(id, role) { usrUpdate(id, { role }); }
-
-async function usrResetPassword(id) {
-  const pw = prompt('New password (min 8 characters):');
-  if (!pw) return;
-  if (pw.length < 8) { toast('Password must be at least 8 characters', 'error'); return; }
-  usrUpdate(id, { password: pw });
-}
-
-async function usrDisableMfa(id) {
-  if (!confirm('Reset two-factor authentication for this user? They will be prompted to set it up again.')) return;
-  usrUpdate(id, { disable_mfa: true });
-}
-
-async function usrDelete(id, username) {
-  if (!confirm(`Delete user "${username}"? This cannot be undone.`)) return;
-  const res = await secApi('DELETE', '/admin/users/' + id);
-  if (!res || !res.ok) { toast((res && res.data && res.data.error) || 'Delete failed', 'error'); return; }
-  toast('User deleted');
-  loadUsersPage();
+async function sessRevokeOthers() {
+  if (!confirm('Revoke all your other sessions?')) return;
+  const res = await secApi('DELETE', '/sessions?others=1');
+  if (!res || !res.ok) { toast((res && res.data && res.data.error) || 'Revoke failed', 'error'); return; }
+  toast('Other sessions revoked');
+  loadSessionsPage();
 }

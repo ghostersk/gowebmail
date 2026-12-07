@@ -231,6 +231,13 @@ const SETTINGS_META = [
       { key: 'GEO_ALLOW_COUNTRIES', label: 'Allow Countries', desc: 'Comma-separated ISO codes to ALLOW exclusively (e.g. SK,CZ,DE). Leave blank to allow all.', type: 'text' },
     ]
   },
+  {
+    group: 'Geo Database (ipinfo)',
+    fields: [
+      { key: 'GEO_DB_PATH',     label: 'Database path',      desc: 'Local ipinfo Lite mmdb file used for offline lookups', type: 'text' },
+      { key: 'GEO_API_KEY',     label: 'ipinfo.io API token', desc: 'When set, the database is downloaded and refreshed weekly from ipinfo.io', type: 'text' },
+    ]
+  },
 ];
 
 async function renderSettings() {
@@ -370,6 +377,16 @@ async function renderSecurity() {
     </div>
 
     <div class="admin-card" style="margin-bottom:24px">
+      <h2 style="margin:0 0 12px;font-size:16px">Login protection</h2>
+      <div id="policy-line" style="font-size:13px;color:var(--muted);margin-bottom:14px"><div class="spinner"></div></div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <input type="text" id="whitelist-ip" placeholder="Whitelist IP (never blocked)" style="flex:1;min-width:180px">
+        <button class="btn-primary" onclick="addWhitelist()">+ Whitelist</button>
+      </div>
+      <div id="whitelist-table"><div class="spinner"></div></div>
+    </div>
+
+    <div class="admin-card" style="margin-bottom:24px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
         <h2 style="margin:0;font-size:16px">Blocked IPs</h2>
         <button class="btn-primary" onclick="openAddBlock()">+ Block IP</button>
@@ -400,6 +417,42 @@ async function renderSecurity() {
 
   loadIPBlocks();
   loadLoginAttempts();
+  loadPolicy();
+  loadWhitelist();
+}
+
+async function loadPolicy() {
+  const el = document.getElementById('policy-line');
+  const r = await api('GET', '/admin/security-policy');
+  if (!r) { el.textContent = 'Could not load policy.'; return; }
+  el.textContent = r.enabled
+    ? `Auto-block: ${r.max_attempts} failed logins in ${r.window_minutes} min → ban ${r.ban_hours} h.`
+    : 'Auto-block is disabled.';
+}
+
+async function loadWhitelist() {
+  const el = document.getElementById('whitelist-table');
+  const r = await api('GET', '/admin/ip-whitelist');
+  const list = (r && r.whitelist) || [];
+  el.innerHTML = list.length
+    ? list.map(ip => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">
+        <span style="font-family:monospace;font-size:13px">${esc(ip)}</span>
+        <button class="btn-secondary" onclick="removeWhitelist('${esc(ip)}')">Remove</button></div>`).join('')
+    : '<div style="font-size:12px;color:var(--muted)">No whitelisted IPs.</div>';
+}
+
+async function addWhitelist() {
+  const ip = document.getElementById('whitelist-ip').value.trim();
+  if (!ip) return;
+  const r = await api('POST', '/admin/ip-whitelist', { ip });
+  if (r && r.ok) { document.getElementById('whitelist-ip').value = ''; loadWhitelist(); loadPolicy(); }
+  else toast((r && r.error) || 'Whitelist add failed', 'error');
+}
+
+async function removeWhitelist(ip) {
+  const r = await api('DELETE', '/admin/ip-whitelist/' + encodeURIComponent(ip));
+  if (r && r.ok) { loadWhitelist(); loadPolicy(); }
+  else toast((r && r.error) || 'Whitelist remove failed', 'error');
 }
 
 async function loadIPBlocks() {
