@@ -14,23 +14,23 @@ const (
 
 // User represents a GoWebMail application user.
 type User struct {
-	ID           int64     `json:"id"`
-	Email        string    `json:"email"`
-	Username     string    `json:"username"`
-	PasswordHash string    `json:"-"`
-	Role         UserRole  `json:"role"`
-	IsActive     bool      `json:"is_active"`
+	ID           int64    `json:"id"`
+	Email        string   `json:"email"`
+	Username     string   `json:"username"`
+	PasswordHash string   `json:"-"`
+	Role         UserRole `json:"role"`
+	IsActive     bool     `json:"is_active"`
 	// MFA
-	MFAEnabled  bool   `json:"mfa_enabled"`
-	MFASecret   string `json:"-"` // TOTP secret, stored encrypted
+	MFAEnabled bool   `json:"mfa_enabled"`
+	MFASecret  string `json:"-"` // TOTP secret, stored encrypted
 	// Pending MFA setup (secret generated but not yet verified)
-	MFAPending  string `json:"-"`
+	MFAPending string `json:"-"`
 	// Preferences
-	SyncInterval  int  `json:"sync_interval"`
-	ComposePopup  bool `json:"compose_popup"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
-	LastLoginAt *time.Time `json:"last_login_at,omitempty"`
+	SyncInterval int        `json:"sync_interval"`
+	ComposePopup bool       `json:"compose_popup"`
+	CreatedAt    time.Time  `json:"created_at"`
+	UpdatedAt    time.Time  `json:"updated_at"`
+	LastLoginAt  *time.Time `json:"last_login_at,omitempty"`
 }
 
 // ---- Audit Log ----
@@ -39,21 +39,22 @@ type User struct {
 type AuditEventType string
 
 const (
-	AuditLogin        AuditEventType = "login"
-	AuditLoginFail    AuditEventType = "login_fail"
-	AuditLogout       AuditEventType = "logout"
-	AuditMFASuccess   AuditEventType = "mfa_success"
-	AuditMFAFail      AuditEventType = "mfa_fail"
-	AuditMFAEnable    AuditEventType = "mfa_enable"
-	AuditMFADisable   AuditEventType = "mfa_disable"
-	AuditUserCreate   AuditEventType = "user_create"
-	AuditUserDelete   AuditEventType = "user_delete"
-	AuditUserUpdate   AuditEventType = "user_update"
-	AuditAccountAdd   AuditEventType = "account_add"
-	AuditAccountDel   AuditEventType = "account_delete"
-	AuditSyncRun      AuditEventType = "sync_run"
-	AuditConfigChange AuditEventType = "config_change"
-	AuditAppError     AuditEventType = "app_error"
+	AuditLogin         AuditEventType = "login"
+	AuditLoginFail     AuditEventType = "login_fail"
+	AuditLogout        AuditEventType = "logout"
+	AuditMFASuccess    AuditEventType = "mfa_success"
+	AuditMFAFail       AuditEventType = "mfa_fail"
+	AuditMFAEnable     AuditEventType = "mfa_enable"
+	AuditMFADisable    AuditEventType = "mfa_disable"
+	AuditUserCreate    AuditEventType = "user_create"
+	AuditSessionRevoke AuditEventType = "session_revoke"
+	AuditUserDelete    AuditEventType = "user_delete"
+	AuditUserUpdate    AuditEventType = "user_update"
+	AuditAccountAdd    AuditEventType = "account_add"
+	AuditAccountDel    AuditEventType = "account_delete"
+	AuditSyncRun       AuditEventType = "sync_run"
+	AuditConfigChange  AuditEventType = "config_change"
+	AuditAppError      AuditEventType = "app_error"
 )
 
 // AuditLog is a single audit event.
@@ -83,11 +84,11 @@ type AuditPage struct {
 type AccountProvider string
 
 const (
-	ProviderGmail          AccountProvider = "gmail"
-	ProviderOutlook        AccountProvider = "outlook"
+	ProviderGmail           AccountProvider = "gmail"
+	ProviderOutlook         AccountProvider = "outlook"
 	ProviderOutlookPersonal AccountProvider = "outlook_personal" // personal outlook.com via Graph API
-	ProviderIMAPSMTP       AccountProvider = "imap_smtp"
-	ProviderJMAP           AccountProvider = "jmap" // generic JMAP (RFC 8620/8621) server
+	ProviderIMAPSMTP        AccountProvider = "imap_smtp"
+	ProviderJMAP            AccountProvider = "jmap" // generic JMAP (RFC 8620/8621) server
 )
 
 // EmailAccount represents a connected email account (Gmail, Outlook, IMAP).
@@ -114,8 +115,8 @@ type EmailAccount struct {
 	CalDAVURL  string `json:"caldav_url,omitempty"`
 	CardDAVURL string `json:"carddav_url,omitempty"`
 	// Sync settings
-	SyncDays  int    `json:"sync_days"`  // how many days back to fetch (0 = all)
-	SyncMode  string `json:"sync_mode"`  // "days" or "all"
+	SyncDays int    `json:"sync_days"` // how many days back to fetch (0 = all)
+	SyncMode string `json:"sync_mode"` // "days" or "all"
 	// SyncInterval is populated from the owning user's setting during background sync
 	SyncInterval int    `json:"-"`
 	LastError    string `json:"last_error,omitempty"`
@@ -126,6 +127,7 @@ type EmailAccount struct {
 	LastSync  time.Time `json:"last_sync"`
 	CreatedAt time.Time `json:"created_at"`
 }
+
 // Label is a user-defined organizational tag, local to gowebmail (not synced to the mail
 // provider — labels don't have a reliable cross-provider equivalent: Gmail's are IMAP-
 // extension-specific, Outlook's Categories need the Graph API, plain IMAP has none).
@@ -145,15 +147,15 @@ type SpamBlockEntry struct {
 
 // Folder represents a mailbox folder or Gmail label.
 type Folder struct {
-	ID        int64  `json:"id"`
-	AccountID int64  `json:"account_id"`
-	Name      string `json:"name"`      // Display name
-	FullPath  string `json:"full_path"` // e.g. "INBOX", "[Gmail]/Sent Mail"
-	FolderType string `json:"folder_type"` // inbox, sent, drafts, trash, spam, custom
-	UnreadCount int  `json:"unread_count"`
-	TotalCount  int  `json:"total_count"`
-	IsHidden    bool `json:"is_hidden"`
-	SyncEnabled bool `json:"sync_enabled"`
+	ID          int64  `json:"id"`
+	AccountID   int64  `json:"account_id"`
+	Name        string `json:"name"`        // Display name
+	FullPath    string `json:"full_path"`   // e.g. "INBOX", "[Gmail]/Sent Mail"
+	FolderType  string `json:"folder_type"` // inbox, sent, drafts, trash, spam, custom
+	UnreadCount int    `json:"unread_count"`
+	TotalCount  int    `json:"total_count"`
+	IsHidden    bool   `json:"is_hidden"`
+	SyncEnabled bool   `json:"sync_enabled"`
 }
 
 // ---- Messages ----
@@ -238,32 +240,32 @@ type Attachment struct {
 
 // Message represents a cached email message.
 type Message struct {
-	ID          int64     `json:"id"`
-	AccountID   int64     `json:"account_id"`
-	FolderID    int64     `json:"folder_id"`
-	RemoteUID   string    `json:"remote_uid"` // UID from provider (IMAP UID or Gmail message ID)
-	ThreadID    string    `json:"thread_id,omitempty"`
-	MessageID   string    `json:"message_id"` // RFC 2822 Message-ID header
+	ID        int64  `json:"id"`
+	AccountID int64  `json:"account_id"`
+	FolderID  int64  `json:"folder_id"`
+	RemoteUID string `json:"remote_uid"` // UID from provider (IMAP UID or Gmail message ID)
+	ThreadID  string `json:"thread_id,omitempty"`
+	MessageID string `json:"message_id"` // RFC 2822 Message-ID header
 	// Encrypted fields (stored encrypted, decrypted on read)
-	Subject     string    `json:"subject"`
-	FromName    string    `json:"from_name"`
-	FromEmail   string    `json:"from_email"`
-	ToList      string    `json:"to"`   // comma-separated
-	CCList      string    `json:"cc"`
-	BCCList     string    `json:"bcc"`
-	ReplyTo     string    `json:"reply_to"`
-	BodyText    string    `json:"body_text,omitempty"`
-	BodyHTML    string    `json:"body_html,omitempty"`
+	Subject   string `json:"subject"`
+	FromName  string `json:"from_name"`
+	FromEmail string `json:"from_email"`
+	ToList    string `json:"to"` // comma-separated
+	CCList    string `json:"cc"`
+	BCCList   string `json:"bcc"`
+	ReplyTo   string `json:"reply_to"`
+	BodyText  string `json:"body_text,omitempty"`
+	BodyHTML  string `json:"body_html,omitempty"`
 	// Metadata (not encrypted)
-	Date        time.Time `json:"date"`
-	IsRead      bool      `json:"is_read"`
-	IsStarred   bool      `json:"is_starred"`
-	IsDraft     bool      `json:"is_draft"`
-	HasAttachment bool    `json:"has_attachment"`
-	SnoozedUntil *time.Time `json:"snoozed_until,omitempty"`
-	Attachments []Attachment `json:"attachments,omitempty"`
-	Labels      []Label   `json:"labels,omitempty"`
-	CreatedAt   time.Time `json:"created_at"`
+	Date          time.Time    `json:"date"`
+	IsRead        bool         `json:"is_read"`
+	IsStarred     bool         `json:"is_starred"`
+	IsDraft       bool         `json:"is_draft"`
+	HasAttachment bool         `json:"has_attachment"`
+	SnoozedUntil  *time.Time   `json:"snoozed_until,omitempty"`
+	Attachments   []Attachment `json:"attachments,omitempty"`
+	Labels        []Label      `json:"labels,omitempty"`
+	CreatedAt     time.Time    `json:"created_at"`
 }
 
 // MessageSummary is a lightweight version for list views.
@@ -312,13 +314,13 @@ type ScheduledSend struct {
 
 // ComposeRequest is the payload for sending/replying/forwarding.
 type ComposeRequest struct {
-	AccountID   int64    `json:"account_id"`
-	To          []string `json:"to"`
-	CC          []string `json:"cc"`
-	BCC         []string `json:"bcc"`
-	Subject     string   `json:"subject"`
-	BodyHTML    string   `json:"body_html"`
-	BodyText    string   `json:"body_text"`
+	AccountID int64    `json:"account_id"`
+	To        []string `json:"to"`
+	CC        []string `json:"cc"`
+	BCC       []string `json:"bcc"`
+	Subject   string   `json:"subject"`
+	BodyHTML  string   `json:"body_html"`
+	BodyText  string   `json:"body_text"`
 	// For reply/forward
 	InReplyToID int64 `json:"in_reply_to_id,omitempty"`
 	// ForwardFromIDs: each message here is fetched as a raw .eml and attached to the outgoing
@@ -338,16 +340,16 @@ type ComposeRequest struct {
 
 // SearchQuery parameters.
 type SearchQuery struct {
-	Query     string `json:"query"`
-	AccountID int64  `json:"account_id"` // 0 = all accounts
-	FolderID  int64  `json:"folder_id"`  // 0 = all folders
-	From      string `json:"from"`
-	To        string `json:"to"`
-	HasAttachment bool `json:"has_attachment"`
-	IsUnread  bool   `json:"is_unread"`
-	IsStarred bool   `json:"is_starred"`
-	Page      int    `json:"page"`
-	PageSize  int    `json:"page_size"`
+	Query         string `json:"query"`
+	AccountID     int64  `json:"account_id"` // 0 = all accounts
+	FolderID      int64  `json:"folder_id"`  // 0 = all folders
+	From          string `json:"from"`
+	To            string `json:"to"`
+	HasAttachment bool   `json:"has_attachment"`
+	IsUnread      bool   `json:"is_unread"`
+	IsStarred     bool   `json:"is_starred"`
+	Page          int    `json:"page"`
+	PageSize      int    `json:"page_size"`
 }
 
 // PagedMessages is a paginated message result.
@@ -387,24 +389,24 @@ type Calendar struct {
 }
 
 type CalendarEvent struct {
-	ID             int64   `json:"id"`
-	UserID         int64   `json:"user_id"`
-	AccountID      *int64  `json:"account_id,omitempty"`
-	CalendarID     int64   `json:"calendar_id"`
-	UID            string  `json:"uid"`
-	Title          string  `json:"title"`
-	Description    string  `json:"description"`
-	Location       string  `json:"location"`
-	StartTime      string  `json:"start_time"`
-	EndTime        string  `json:"end_time"`
-	AllDay         bool    `json:"all_day"`
-	RecurrenceRule string  `json:"recurrence_rule"`
-	Color          string  `json:"color"`
-	Status         string  `json:"status"`
-	OrganizerEmail string  `json:"organizer_email"`
-	Attendees      string  `json:"attendees"`
-	AccountColor   string  `json:"account_color,omitempty"`
-	AccountEmail   string  `json:"account_email,omitempty"`
+	ID             int64  `json:"id"`
+	UserID         int64  `json:"user_id"`
+	AccountID      *int64 `json:"account_id,omitempty"`
+	CalendarID     int64  `json:"calendar_id"`
+	UID            string `json:"uid"`
+	Title          string `json:"title"`
+	Description    string `json:"description"`
+	Location       string `json:"location"`
+	StartTime      string `json:"start_time"`
+	EndTime        string `json:"end_time"`
+	AllDay         bool   `json:"all_day"`
+	RecurrenceRule string `json:"recurrence_rule"`
+	Color          string `json:"color"`
+	Status         string `json:"status"`
+	OrganizerEmail string `json:"organizer_email"`
+	Attendees      string `json:"attendees"`
+	AccountColor   string `json:"account_color,omitempty"`
+	AccountEmail   string `json:"account_email,omitempty"`
 }
 
 type CalDAVToken struct {
@@ -433,17 +435,17 @@ type RuleActionOptions struct {
 
 // Rule is a mail filter evaluated against newly-synced messages for one account.
 type Rule struct {
-	ID            int64           `json:"id"`
-	AccountID     int64           `json:"account_id"`
-	Name          string          `json:"name"`
-	Priority      int             `json:"priority"`
-	Conditions    []RuleCondition `json:"conditions"`
-	MatchType     string          `json:"match_type"` // all|any
-	Action        string          `json:"action"`      // move_to_folder|delete|mark_read|mark_as_spam|forward|auto_reply
-	ActionValue   string          `json:"action_value"`
+	ID            int64             `json:"id"`
+	AccountID     int64             `json:"account_id"`
+	Name          string            `json:"name"`
+	Priority      int               `json:"priority"`
+	Conditions    []RuleCondition   `json:"conditions"`
+	MatchType     string            `json:"match_type"` // all|any
+	Action        string            `json:"action"`     // move_to_folder|delete|mark_read|mark_as_spam|forward|auto_reply
+	ActionValue   string            `json:"action_value"`
 	ActionOptions RuleActionOptions `json:"action_options"`
-	IsActive      bool            `json:"is_active"`
-	CreatedAt     string          `json:"created_at,omitempty"`
+	IsActive      bool              `json:"is_active"`
+	CreatedAt     string            `json:"created_at,omitempty"`
 }
 
 // ---- Signatures ----
@@ -458,9 +460,9 @@ type Signature struct {
 
 // SignatureDefaults maps an account to its default-for-new/default-for-reply signature.
 type SignatureDefaults struct {
-	AccountID       int64 `json:"account_id"`
-	DefaultNewID    int64 `json:"default_new_id,omitempty"`
-	DefaultReplyID  int64 `json:"default_reply_id,omitempty"`
+	AccountID      int64 `json:"account_id"`
+	DefaultNewID   int64 `json:"default_new_id,omitempty"`
+	DefaultReplyID int64 `json:"default_reply_id,omitempty"`
 }
 
 // ---- S/MIME ----
@@ -485,14 +487,14 @@ type SMIMEContact struct {
 // ---- PGP ----
 
 type PGPIdentity struct {
-	ID               int64  `json:"id"`
-	AccountID        int64  `json:"account_id"`
-	Label            string `json:"label"`
-	Email            string `json:"email"`
-	Fingerprint      string `json:"fingerprint"`
-	PublicKeyArmor   string `json:"public_key_armor"`
-	PrivateKeyArmor  string `json:"-"` // never serialized to API responses
-	CreatedAt        string `json:"created_at,omitempty"`
+	ID              int64  `json:"id"`
+	AccountID       int64  `json:"account_id"`
+	Label           string `json:"label"`
+	Email           string `json:"email"`
+	Fingerprint     string `json:"fingerprint"`
+	PublicKeyArmor  string `json:"public_key_armor"`
+	PrivateKeyArmor string `json:"-"` // never serialized to API responses
+	CreatedAt       string `json:"created_at,omitempty"`
 }
 
 type PGPContact struct {

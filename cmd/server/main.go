@@ -336,6 +336,9 @@ func main() {
 	api.HandleFunc("/passkeys/register/begin", h.API.PasskeyRegisterBegin).Methods("POST")
 	api.HandleFunc("/passkeys/register/finish", h.API.PasskeyRegisterFinish).Methods("POST")
 	api.HandleFunc("/passkeys/{id:[0-9]+}", h.API.PasskeyDelete).Methods("DELETE")
+	api.HandleFunc("/sessions", h.API.ListSessions).Methods("GET")
+	api.HandleFunc("/sessions", h.API.RevokeOtherSessions).Methods("DELETE")
+	api.HandleFunc("/sessions/{id:[0-9]+}", h.API.RevokeSession).Methods("DELETE")
 
 	// Calendar events
 	api.HandleFunc("/calendar/events", h.API.ListCalendarEvents).Methods("GET")
